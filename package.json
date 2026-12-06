@@ -1,0 +1,27 @@
+{
+  "name": "charvix-one",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/web",
+    "apps/service"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB \"npm run dev --workspace @charvix/service\" \"npm run dev --workspace @charvix/web\"",
+    "dev:api": "npm run dev --workspace @charvix/service",
+    "dev:web": "npm run dev --workspace @charvix/web",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspace @charvix/service",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:migrate": "npm run migrate --workspace @charvix/service"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "rollup": "npm:@rollup/wasm-node@^4.70.0"
+  },
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=10.0.0"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@charvix/service",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1",
+    "build": "mvnw.cmd -q -DskipTests package",
+    "test": "mvnw.cmd test",
+    "migrate": "powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 -Task migrate"
+  }
+}
