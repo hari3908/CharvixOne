@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: charvixone-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./apps/service/Dockerfile
+    dockerContext: ./apps/service
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false

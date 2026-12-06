@@ -29,6 +29,13 @@ class SalesControllerTest {
     private ObjectMapper objectMapper;
 
     @Test
+    void healthEndpointIsAvailableWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
     void invoiceAndReceiptsPostBalancedEntriesAndUpdateReceivables() throws Exception {
         TestWorkspace workspace = createWorkspace();
         String customerId = createCustomer(workspace);

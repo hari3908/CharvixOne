@@ -24,3 +24,5 @@ Build and run with Java 21. The checked-in Maven Wrapper downloads the pinned Ma
 ```
 
 Mail verification and password reset are not implemented; no mail provider is configured.
+
+For the hobby-tier deployment setup, see [`docs/CLOUDFLARE-RENDER-DEPLOYMENT.md`](../../docs/CLOUDFLARE-RENDER-DEPLOYMENT.md).
