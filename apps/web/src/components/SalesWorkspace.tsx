@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Add, PaymentsOutlined, ReceiptLongOutlined } from '@mui/icons-material';
+import { Add, PaymentsOutlined, PersonAddAlt1Outlined, ReceiptLongOutlined } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -394,7 +394,7 @@ export function SalesWorkspace({
           onChange={setCustomerQuery}
           total={customers.length}
           visible={filteredCustomers.length}
-          actions={<Button variant="contained" startIcon={<Add />} onClick={() => setCustomerDialogOpen(true)}>Add customer</Button>}
+          actions={<Button variant="contained" startIcon={<PersonAddAlt1Outlined />} onClick={() => setCustomerDialogOpen(true)}>Add customer</Button>}
         />
       )}
       {loading ? (
