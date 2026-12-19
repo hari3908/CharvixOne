@@ -13,10 +13,11 @@ The application runs Flyway migrations at startup. Existing installations at V6 
 
 ## 2. Deploy the UI to Cloudflare Pages
 
-1. Create a Pages project connected to the same GitHub repository, with the repository root as the project root.
-2. Set the build command to `npm ci && npm run build --workspace @charvix/web` and the output directory to `apps/web/dist`. Use Node.js 22 or newer.
-3. Add the `API_ORIGIN` environment variable to both Production and Preview Functions settings, with the Render HTTPS origin from step 1 (no trailing path or credentials).
-4. Deploy the project and verify `/`, `/v1/auth/session` (expected `401` when signed out), and `/health` on the Render API origin.
+1. Create a Cloudflare Pages project named `charvixone` with `main` as its production branch. For GitHub Actions deployments, do not also enable a competing Git-based build in Cloudflare.
+2. In the GitHub repository settings, add the Actions secrets `CLOUDFLARE_API_TOKEN` (scoped to the Cloudflare account with Pages edit permission) and `CLOUDFLARE_ACCOUNT_ID`. Do not commit credentials.
+3. The `Deploy Cloudflare Pages` workflow builds with Node.js 22 and deploys `apps/web/dist` on pushes to `main`; it can also be started manually from the Actions tab.
+4. Add the `API_ORIGIN` environment variable to the Pages project's Production Functions settings, with the Render HTTPS origin from step 1 (no trailing path or credentials).
+5. Verify `/`, `/v1/auth/session` (expected `401` when signed out), and `/health` on the Render API origin.
 
 The `/v1/*` Pages Function forwards requests and cookies to the API. It requires `API_ORIGIN` to be an HTTPS origin. Authentication cookies remain secure, HttpOnly, SameSite=Lax, and scoped to `/v1`.
 

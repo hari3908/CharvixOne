@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   CircularProgress,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -22,6 +21,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { WorkspaceDialog as Dialog } from './WorkspaceDialog';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { SearchFilter } from './SearchFilter';
@@ -442,9 +442,9 @@ export function PurchasesWorkspace({
     <Box className="purchases-workspace">
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')} sx={{ mb: 2 }}>{notice}</Alert>}
-      <Box className="purchases-toolbar">
+      <Box className="workspace-module-toolbar purchases-toolbar">
         <Tabs value={page} onChange={(_, value: Page) => setPage(value)}
-          className="purchases-tabs" variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile
+          className="purchases-tabs workspace-module-tabs" variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile
           aria-label="Purchases views">
           <Tab id="purchases-tab-bills" aria-controls="purchases-tabpanel" value="bills" label="Bills" />
           <Tab id="purchases-tab-suppliers" aria-controls="purchases-tabpanel" value="suppliers" label="Suppliers" />

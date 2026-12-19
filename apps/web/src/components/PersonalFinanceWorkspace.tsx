@@ -22,7 +22,6 @@ import {
   Box,
   Button,
   CircularProgress,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -43,6 +42,7 @@ import {
   Select,
   Typography,
 } from '@mui/material';
+import { WorkspaceDialog as Dialog } from './WorkspaceDialog';
 import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { SearchFilter } from './SearchFilter';
 

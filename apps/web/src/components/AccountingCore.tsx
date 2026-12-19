@@ -14,7 +14,6 @@ import {
   Box,
   Button,
   CircularProgress,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -29,6 +28,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { WorkspaceDialog as Dialog } from './WorkspaceDialog';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { WorkspaceActions } from './WorkspaceActions';

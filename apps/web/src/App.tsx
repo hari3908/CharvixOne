@@ -367,19 +367,26 @@ function LandingPage({
 }) {
   return (
     <Box className="landing-page">
-      <Box className="landing-announcement">
-        <span>One connected workspace for every part of your finances</span>
-        <ArrowForward aria-hidden="true" />
-      </Box>
-      <Box component="header" className="landing-header">
-        <Box className="landing-nav-wrap">
-          <a className="landing-brand" href="#home">
-            <BrandMark />
-            <Typography variant="h6" sx={{ fontWeight: 760 }}>CharvixOne</Typography>
-          </a>
-          <Box className="landing-actions">
-            <Button className="landing-signin" startIcon={<LoginOutlined />} onClick={() => onOpenAuth('login')}>Sign in</Button>
-            <Button variant="contained" startIcon={<PersonAddAlt1Outlined />} onClick={() => onOpenAuth('register')}>Get started</Button>
+      <Box className="landing-sticky-header">
+        <Box className="landing-announcement">
+          <span><i /> A clearer way to work with money</span>
+          <a href="#capabilities">Explore the workspace <ArrowForward aria-hidden="true" /></a>
+        </Box>
+        <Box component="header" className="landing-header">
+          <Box className="landing-nav-wrap">
+            <a className="landing-brand" href="#home">
+              <BrandMark />
+              <Typography variant="h6" sx={{ fontWeight: 760 }}>CharvixOne</Typography>
+            </a>
+            <Box component="nav" className="landing-nav" aria-label="Main navigation">
+              <a href="#capabilities">Capabilities</a>
+              <a href="#workflow">How it works</a>
+              <a href="#personal-finance">Personal finance</a>
+            </Box>
+            <Box className="landing-actions">
+              <Button className="landing-signin" onClick={() => onOpenAuth('login')}>Sign in</Button>
+              <Button variant="contained" endIcon={<ArrowForward />} onClick={() => onOpenAuth('register')}>Create account</Button>
+            </Box>
           </Box>
         </Box>
       </Box>
@@ -393,14 +400,14 @@ function LandingPage({
         <Box component="section" id="home" className="landing-hero">
           <Box className="landing-hero-inner">
             <Box className="landing-hero-copy">
-              <Box className="landing-kicker"><span /> YOUR FINANCIAL HOME</Box>
+              <Box className="landing-kicker"><span /> BUSINESS FINANCE, WITH ROOM FOR YOU</Box>
               <Typography component="h1">
-                Run your finances
+                Make every
                 <br />
-                <span>in one clear view.</span>
+                money move <span>clearer.</span>
               </Typography>
               <Typography className="landing-lead">
-                Bring accounting, operations, and personal money into one calm, connected workspace.
+                Run the books, track day-to-day operations, and keep personal goals in view — each with a workspace built for clarity.
               </Typography>
               <Stack className="landing-hero-actions" direction="row" spacing={1.5}>
                 <Button
@@ -408,75 +415,131 @@ function LandingPage({
                   endIcon={<ArrowForward />}
                   onClick={() => onOpenAuth('register')}
                 >
-                  Create your account
+                  Build your workspace
                 </Button>
-                <Button className="landing-secondary-action" startIcon={<LoginOutlined />} onClick={() => onOpenAuth('login')}>
-                  Sign in
-                </Button>
+                <Button className="landing-secondary-action" href="#capabilities">Explore capabilities</Button>
               </Stack>
-            </Box>
-
-            <Box className="landing-hero-art" aria-hidden="true">
-              <Box className="hero-art-orbit">
-                <Box className="hero-art-sun" />
-                <Box className="hero-art-card">
-                  <Box className="hero-art-card-heading"><BrandMark /><span>Financial overview</span><i /></Box>
-                  <Box className="hero-art-card-body">
-                    <span>YOUR WORKSPACE</span>
-                    <strong>A clear picture,<br />at a glance.</strong>
-                    <Box className="hero-art-bars"><i /><i /><i /><i /><i /><i /><i /></Box>
-                    <Box className="hero-art-card-footer"><span>Income</span><span>Expenses</span></Box>
-                  </Box>
-                </Box>
-                <Box className="hero-art-spark hero-art-spark-one">✳</Box>
-                <Box className="hero-art-spark hero-art-spark-two">✳</Box>
+              <Box className="landing-hero-notes">
+                <span><MenuBookOutlined /> Business accounting</span>
+                <span><AccountBalanceWalletOutlined /> Personal money</span>
+                <span><LockOutlined /> Private sign-in</span>
               </Box>
             </Box>
-          </Box>
-          <Box component="section" className="landing-features" aria-labelledby="landing-features-title">
-            <Box className="landing-features-heading">
-              <Typography className="landing-features-kicker">ONE WORKSPACE. EVERYTHING IN SYNC.</Typography>
-              <Typography id="landing-features-title" component="h2">
-                All the tools to move forward.
-              </Typography>
+
+            <Box className="landing-hero-art" role="img" aria-label="Illustrative sample business dashboard">
+              <Box className="landing-dashboard">
+                <Box className="landing-dashboard-top">
+                  <Box className="landing-dashboard-brand"><BrandMark /><span>CharvixOne</span></Box>
+                  <span className="landing-sample-label">SAMPLE WORKSPACE</span>
+                </Box>
+                <Box className="landing-dashboard-body">
+                  <Box className="landing-dashboard-heading">
+                    <Box><span>BUSINESS OVERVIEW</span><strong>Your month, in focus.</strong></Box>
+                    <span className="landing-dashboard-period">This month <ExpandMore /></span>
+                  </Box>
+                  <Box className="landing-dashboard-metrics">
+                    <Box><span>Cash balance</span><strong>₹ 8.42L</strong><small><AccountBalanceWalletOutlined /> Across accounts</small></Box>
+                    <Box><span>Income recorded</span><strong>₹ 4.26L</strong><small><ShowChartOutlined /> Month to date</small></Box>
+                    <Box><span>Open bills</span><strong>12</strong><small><DescriptionOutlined /> Ready to review</small></Box>
+                  </Box>
+                  <Box className="landing-dashboard-chart">
+                    <Box className="landing-chart-heading"><strong>Cash flow</strong><span>Income <i /> Expenses <b /></span></Box>
+                    <svg viewBox="0 0 600 170" preserveAspectRatio="none" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="landing-income-fill" x1="0" x2="0" y1="0" y2="1">
+                          <stop offset="0%" stopColor="#d77a5f" stopOpacity=".22" />
+                          <stop offset="100%" stopColor="#d77a5f" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                      <path d="M0 128 C45 118 63 126 95 105 S148 112 180 89 S230 100 265 76 S321 88 350 63 S408 80 445 49 S502 64 535 35 S574 44 600 22 V170 H0 Z" fill="url(#landing-income-fill)" />
+                      <path d="M0 128 C45 118 63 126 95 105 S148 112 180 89 S230 100 265 76 S321 88 350 63 S408 80 445 49 S502 64 535 35 S574 44 600 22" fill="none" stroke="#bc563d" strokeWidth="4" />
+                      <path d="M0 146 C40 139 62 142 95 130 S145 136 180 121 S232 128 265 110 S318 122 350 104 S405 112 445 95 S500 104 535 84 S573 93 600 74" fill="none" stroke="#58776b" strokeWidth="3" strokeDasharray="7 7" />
+                    </svg>
+                    <Box className="landing-chart-months"><span>JAN</span><span>FEB</span><span>MAR</span><span>APR</span><span>MAY</span><span>JUN</span></Box>
+                  </Box>
+                  <Box className="landing-dashboard-footer">
+                    <span><i /> Ledger and cash flow at a glance</span>
+                    <span>Illustrative data</span>
+                  </Box>
+                </Box>
+              </Box>
+              <Box className="landing-float-card landing-float-bills"><ReceiptLongOutlined /><span><strong>Purchases</strong><small>Bills and payments</small></span><i>12</i></Box>
+              <Box className="landing-float-card landing-float-goals"><AutoGraphOutlined /><span><strong>Personal goals</strong><small>Budgets and savings</small></span></Box>
             </Box>
-            <Box className="landing-features-grid">
-              <Paper className="landing-feature-card" elevation={0}>
-                <Box className="landing-feature-icon"><MenuBookOutlined /></Box>
-                <Box className="landing-feature-title">
-                  <Typography component="h3">Business accounting</Typography>
-                  <span>Available</span>
-                </Box>
-                <Typography color="text.secondary">
-                  Organize accounts, understand cash flow, and get a clearer picture of business performance.
-                </Typography>
-              </Paper>
-              <Paper className="landing-feature-card" elevation={0}>
-                <Box className="landing-feature-icon"><ReceiptLongOutlined /></Box>
-                <Box className="landing-feature-title">
-                  <Typography component="h3">Sales &amp; expenses</Typography>
-                  <span>Available</span>
-                </Box>
-                <Typography color="text.secondary">
-                  Keep invoices, purchases, and everyday spending connected in one workspace.
-                </Typography>
-              </Paper>
-              <Paper className="landing-feature-card" elevation={0}>
-                <Box className="landing-feature-icon"><AutoGraphOutlined /></Box>
-                <Box className="landing-feature-title">
-                  <Typography component="h3">Personal finance</Typography>
-                  <span>Available</span>
-                </Box>
-                <Typography color="text.secondary">
-                  Make room for personal budgets, savings goals, and a view of your finances over time.
-                </Typography>
-              </Paper>
-            </Box>
           </Box>
+        </Box>
+
+        <Box component="section" id="capabilities" className="landing-capabilities" aria-labelledby="landing-capabilities-title">
+          <Box className="landing-section-heading">
+            <Typography className="landing-section-kicker">THE TOOLS YOU ACTUALLY USE</Typography>
+            <Typography id="landing-capabilities-title" component="h2">Less switching. More understanding.</Typography>
+            <Typography color="text.secondary">
+              Keep the everyday work organized, then bring the important numbers together when it is time to decide.
+            </Typography>
+          </Box>
+          <Box className="landing-capability-grid">
+            <Paper className="landing-capability-card capability-books" elevation={0}>
+              <Box className="landing-capability-icon"><MenuBookOutlined /></Box>
+              <Typography component="h3">Books that make sense</Typography>
+              <Typography color="text.secondary">Maintain accounts and journals, then review your ledger, trial balance, profit and loss, balance sheet, and cash flow.</Typography>
+              <span className="landing-capability-tag">ACCOUNTING &amp; REPORTS</span>
+            </Paper>
+            <Paper className="landing-capability-card capability-sales" elevation={0}>
+              <Box className="landing-capability-icon"><ReceiptLongOutlined /></Box>
+              <Typography component="h3">Sales and purchasing</Typography>
+              <Typography color="text.secondary">Manage customers, invoices, receipts, suppliers, bills, purchase orders, payables, and returns.</Typography>
+              <span className="landing-capability-tag">SALES &amp; PROCUREMENT</span>
+            </Paper>
+            <Paper className="landing-capability-card capability-cash" elevation={0}>
+              <Box className="landing-capability-icon"><AccountBalanceOutlined /></Box>
+              <Typography component="h3">Cash with context</Typography>
+              <Typography color="text.secondary">Keep bank accounts and statement entries close to the cash-flow reports that help explain them.</Typography>
+              <span className="landing-capability-tag">BANKING &amp; CASH FLOW</span>
+            </Paper>
+            <Paper className="landing-capability-card capability-operations" elevation={0}>
+              <Box className="landing-capability-icon"><Inventory2Outlined /></Box>
+              <Typography component="h3">Operations in order</Typography>
+              <Typography color="text.secondary">Track inventory, warehouse movement, fixed assets, projects, and payroll from purpose-built views.</Typography>
+              <span className="landing-capability-tag">INVENTORY &amp; OPERATIONS</span>
+            </Paper>
+            <Paper className="landing-capability-card capability-planning" elevation={0}>
+              <Box className="landing-capability-icon"><AccountTreeOutlined /></Box>
+              <Typography component="h3">Plan the next step</Typography>
+              <Typography color="text.secondary">Work with budgets, tax codes, financial periods, and project costs without losing the wider picture.</Typography>
+              <span className="landing-capability-tag">PLANNING &amp; CONTROL</span>
+            </Paper>
+            <Paper id="personal-finance" className="landing-capability-card capability-personal" elevation={0}>
+              <Box className="landing-capability-icon"><AutoGraphOutlined /></Box>
+              <Typography component="h3">A home for personal money</Typography>
+              <Typography color="text.secondary">Record income and spending, organize accounts, follow budgets, set savings goals, and keep useful reminders.</Typography>
+              <span className="landing-capability-tag">PERSONAL FINANCE</span>
+            </Paper>
+          </Box>
+        </Box>
+
+        <Box component="section" id="workflow" className="landing-workflow">
+          <Box className="landing-workflow-copy">
+            <Typography className="landing-section-kicker">A CALMER FINANCIAL ROUTINE</Typography>
+            <Typography component="h2">From the small entries to the big picture.</Typography>
+            <Typography color="text.secondary">
+              CharvixOne gives each task a clear place, so routine records can become useful information instead of another pile to sort through.
+            </Typography>
+          </Box>
+          <Box className="landing-workflow-steps">
+            <Box><span>01</span><div><strong>Capture the detail</strong><small>Record transactions, bills, invoices, and day-to-day activity.</small></div></Box>
+            <Box><span>02</span><div><strong>See what is changing</strong><small>Use reports, cash flow, budgets, and account views to understand the numbers.</small></div></Box>
+            <Box><span>03</span><div><strong>Choose what comes next</strong><small>Keep plans, follow-ups, and personal goals visible as work moves forward.</small></div></Box>
+          </Box>
+        </Box>
+
+        <Box className="landing-closing">
+          <Box><span>YOUR FINANCES, WITH MORE ROOM TO THINK</span><strong>Start with a clearer workspace.</strong></Box>
+          <Button variant="contained" endIcon={<ArrowForward />} onClick={() => onOpenAuth('register')}>Create your account</Button>
         </Box>
       </Box>
       <Box component="footer" className="landing-footer">
         <a className="landing-brand" href="#home"><BrandMark /><Typography sx={{ fontWeight: 760 }}>CharvixOne</Typography></a>
+        <Typography>Business finance, made clear.</Typography>
         <Typography>© {new Date().getFullYear()} CharvixOne</Typography>
         <Button startIcon={<LoginOutlined />} onClick={() => onOpenAuth('login')}>Sign in</Button>
       </Box>
@@ -1097,7 +1160,7 @@ function Workspace({
 
         <Box
           ref={workspaceContentRef}
-          className={`workspace-content${activeSection === 'personalFinance' ? ' workspace-content-personal' : ''}${hasWorkspaceModuleToolbar ? ' workspace-content-with-module-tabs' : ''}`}
+          className={`workspace-content${activeSection === 'personalFinance' ? ' workspace-content-personal' : ''}${hasWorkspaceModuleToolbar || activeSection === 'purchases' ? ' workspace-content-with-module-tabs' : ''}`}
         >
           {logoutError && <Alert severity="error" sx={{ mb: 2 }}>{logoutError}</Alert>}
           {hasWorkspaceModuleToolbar && activeNavigationGroup && activeTabSection && (
