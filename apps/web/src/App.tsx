@@ -794,6 +794,29 @@ function Workspace({
   const firstLetter = user.email.charAt(0).toUpperCase();
 
   useEffect(() => {
+    const timers = new Map<HTMLElement, number>();
+    const revealScrollbar = (event: Event) => {
+      const scroller = event.target instanceof HTMLElement ? event.target : document.documentElement;
+      scroller.classList.add('scrollbar-visible');
+      const currentTimer = timers.get(scroller);
+      if (currentTimer !== undefined) window.clearTimeout(currentTimer);
+      timers.set(scroller, window.setTimeout(() => {
+        scroller.classList.remove('scrollbar-visible');
+        timers.delete(scroller);
+      }, 800));
+    };
+
+    document.addEventListener('scroll', revealScrollbar, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener('scroll', revealScrollbar, true);
+      timers.forEach((timer, scroller) => {
+        window.clearTimeout(timer);
+        scroller.classList.remove('scrollbar-visible');
+      });
+    };
+  }, []);
+
+  useEffect(() => {
     if (!company) {
       setChartReady(true);
       setTrialBalance(null);

@@ -5,6 +5,10 @@ import {
   Box,
   Button,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   MenuItem,
   Paper,
   Stack,
@@ -108,9 +112,11 @@ export function PersonalFinanceWorkspace() {
   const [budgetMonth, setBudgetMonth] = useState(`${localDate().slice(0, 7)}-01`);
   const [budgetCategory, setBudgetCategory] = useState('');
   const [budgetLimit, setBudgetLimit] = useState('');
+  const [budgetDialogOpen, setBudgetDialogOpen] = useState(false);
   const [goalName, setGoalName] = useState('');
   const [goalTarget, setGoalTarget] = useState('');
   const [goalDueDate, setGoalDueDate] = useState('');
+  const [goalDialogOpen, setGoalDialogOpen] = useState(false);
   const [currencyCode, setCurrencyCode] = useState('USD');
   const [recurringDate, setRecurringDate] = useState(localDate());
   const [recurringDirection, setRecurringDirection] = useState<'INCOME' | 'EXPENSE'>('EXPENSE');
@@ -197,19 +203,23 @@ export function PersonalFinanceWorkspace() {
   useEffect(() => { setTransactionPage(0); }, [transactionFrom, transactionTo]);
   useEffect(() => { setBudgetPage(0); }, [budgetFrom, budgetTo]);
 
-  async function submit(action: () => Promise<unknown>, success: string) {
+  async function submit(action: () => Promise<unknown>, success: string): Promise<boolean> {
     setSaving(true);
     setError('');
     setNotice('');
+    let saved = false;
     try {
       await action();
+      saved = true;
       await loadData();
       setNotice(success);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The change could not be saved.');
+      const message = cause instanceof Error ? cause.message : 'The change could not be saved.';
+      setError(saved ? `Saved, but the latest data could not be refreshed: ${message}` : message);
     } finally {
       setSaving(false);
     }
+    return saved;
   }
 
   function createAccount(event: FormEvent<HTMLFormElement>) {
@@ -235,28 +245,32 @@ export function PersonalFinanceWorkspace() {
     setDescription('');
   }
 
-  function createBudget(event: FormEvent<HTMLFormElement>) {
+  async function createBudget(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void submit(() => request('/v1/personal/budgets', {
+    const saved = await submit(() => request('/v1/personal/budgets', {
       method: 'POST',
       body: JSON.stringify({ monthStart: budgetMonth, category: budgetCategory.trim(), limitAmount: Number(budgetLimit) }),
     }), 'Monthly category budget saved.');
+    if (!saved) return;
     setBudgetCategory('');
     setBudgetLimit('');
+    setBudgetDialogOpen(false);
   }
 
-  function createGoal(event: FormEvent<HTMLFormElement>) {
+  async function createGoal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void submit(() => request('/v1/personal/goals', {
+    const saved = await submit(() => request('/v1/personal/goals', {
       method: 'POST',
       body: JSON.stringify({
         name: goalName.trim(), targetAmount: Number(goalTarget), savedAmount: 0,
         dueDate: goalDueDate || null,
       }),
     }), 'Savings goal created.');
+    if (!saved) return;
     setGoalName('');
     setGoalTarget('');
     setGoalDueDate('');
+    setGoalDialogOpen(false);
   }
 
   function createRecurringTransaction(event: FormEvent<HTMLFormElement>) {
@@ -574,12 +588,11 @@ export function PersonalFinanceWorkspace() {
         {activeTab === 3 && (
           <Box className="personal-finance-grid">
             <Paper className="personal-finance-panel" elevation={0}>
-              <Typography variant="subtitle1">Monthly budgets</Typography>
-              <Box component="form" className="personal-form personal-budget-form" onSubmit={createBudget}>
-                <TextField label="Month" type="date" value={budgetMonth} onChange={(event) => setBudgetMonth(event.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
-                <TextField label="Category" value={budgetCategory} onChange={(event) => setBudgetCategory(event.target.value)} required size="small" />
-                <TextField label="Limit" type="number" value={budgetLimit} onChange={(event) => setBudgetLimit(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
-                <Button type="submit" variant="outlined" disabled={saving}>Add budget</Button>
+              <Box className="personal-panel-heading">
+                <Typography variant="subtitle1">Monthly budgets</Typography>
+                <Button size="small" variant="contained" startIcon={<Add />} onClick={() => setBudgetDialogOpen(true)}>
+                  Add budget
+                </Button>
               </Box>
               <DateRangeFilter
                 label="Monthly budgets"
@@ -606,18 +619,17 @@ export function PersonalFinanceWorkspace() {
               <ListPagination count={filteredBudgets.length} page={budgetPage} onPageChange={setBudgetPage} />
             </Paper>
             <Paper className="personal-finance-panel" elevation={0}>
-              <Typography variant="subtitle1">Savings goals</Typography>
-              <Box component="form" className="personal-form" onSubmit={createGoal}>
-                <TextField label="Goal" value={goalName} onChange={(event) => setGoalName(event.target.value)} required size="small" />
-                <TextField label="Target" type="number" value={goalTarget} onChange={(event) => setGoalTarget(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
-                <TextField label="Target date" type="date" value={goalDueDate} onChange={(event) => setGoalDueDate(event.target.value)} size="small" slotProps={{ inputLabel: { shrink: true } }} />
-                <Button type="submit" variant="outlined" disabled={saving}>Create goal</Button>
+              <Box className="personal-panel-heading">
+                <Typography variant="subtitle1">Savings goals</Typography>
+                <Button size="small" variant="contained" startIcon={<Add />} onClick={() => setGoalDialogOpen(true)}>
+                  Create goal
+                </Button>
               </Box>
               <Stack className="personal-account-list">
                 {goals.map((goal) => (
                   <Box className="personal-goal-row" key={goal.id}>
                     <Box><strong>{goal.name}</strong><span>{formatMoney.format(goal.savedAmount)} of {formatMoney.format(goal.targetAmount)}{goal.dueDate ? ` · ${goal.dueDate}` : ''}</span></Box>
-                    <Button size="small" onClick={() => void addGoalSavings(goal)}>Add savings</Button>
+                    <Button size="small" startIcon={<SavingsOutlined />} onClick={() => void addGoalSavings(goal)}>Add savings</Button>
                   </Box>
                 ))}
               </Stack>
@@ -681,6 +693,101 @@ export function PersonalFinanceWorkspace() {
           </Box>
         )}
       </Box>
+      <Dialog
+        open={budgetDialogOpen}
+        onClose={() => { if (!saving) setBudgetDialogOpen(false); }}
+        fullWidth
+        maxWidth="xs"
+        aria-labelledby="personal-budget-dialog-title"
+      >
+        <Box component="form" onSubmit={createBudget}>
+          <DialogTitle id="personal-budget-dialog-title">Create a monthly budget</DialogTitle>
+          <DialogContent className="personal-dialog-form">
+            {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+            <TextField
+              label="Month"
+              type="date"
+              value={budgetMonth}
+              onChange={(event) => setBudgetMonth(event.target.value)}
+              required
+              fullWidth
+              size="small"
+              slotProps={{ inputLabel: { shrink: true } }}
+            />
+            <TextField
+              label="Category"
+              value={budgetCategory}
+              onChange={(event) => setBudgetCategory(event.target.value)}
+              required
+              fullWidth
+              size="small"
+            />
+            <TextField
+              label="Limit"
+              type="number"
+              value={budgetLimit}
+              onChange={(event) => setBudgetLimit(event.target.value)}
+              required
+              fullWidth
+              size="small"
+              slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }}
+            />
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setBudgetDialogOpen(false)} disabled={saving}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={saving} startIcon={<Add />}>
+              {saving ? 'Saving…' : 'Save budget'}
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
+      <Dialog
+        open={goalDialogOpen}
+        onClose={() => { if (!saving) setGoalDialogOpen(false); }}
+        fullWidth
+        maxWidth="xs"
+        aria-labelledby="personal-goal-dialog-title"
+      >
+        <Box component="form" onSubmit={createGoal}>
+          <DialogTitle id="personal-goal-dialog-title">Create a savings goal</DialogTitle>
+          <DialogContent className="personal-dialog-form">
+            {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+            <TextField
+              label="Goal"
+              value={goalName}
+              onChange={(event) => setGoalName(event.target.value)}
+              required
+              fullWidth
+              size="small"
+            />
+            <TextField
+              label="Target"
+              type="number"
+              value={goalTarget}
+              onChange={(event) => setGoalTarget(event.target.value)}
+              required
+              fullWidth
+              size="small"
+              slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }}
+            />
+            <TextField
+              label="Target date"
+              type="date"
+              value={goalDueDate}
+              onChange={(event) => setGoalDueDate(event.target.value)}
+              fullWidth
+              size="small"
+              slotProps={{ inputLabel: { shrink: true } }}
+            />
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setGoalDialogOpen(false)} disabled={saving}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={saving} startIcon={<SavingsOutlined />}>
+              {saving ? 'Saving…' : 'Create goal'}
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
     </Box>
   );
 }

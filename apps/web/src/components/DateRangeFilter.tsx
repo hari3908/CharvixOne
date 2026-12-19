@@ -1,4 +1,5 @@
 import { Box, Button, TextField, Typography } from '@mui/material';
+import { RestartAlt } from '@mui/icons-material';
 
 export function filterRowsByDateRange<T>(
   rows: readonly T[],
@@ -53,6 +54,7 @@ export function DateRangeFilter({
         disabled={!from && !to}
         onClick={() => { onFromChange(''); onToChange(''); }}
         aria-label={`Clear ${label.toLowerCase()} date filter`}
+        startIcon={<RestartAlt fontSize="small" />}
       >
         Clear
       </Button>

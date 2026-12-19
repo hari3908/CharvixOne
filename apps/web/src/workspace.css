@@ -1467,6 +1467,81 @@ body {
 .settings-panel > .MuiSvgIcon-root { color: #b24932; font-size: 32px; }
 .settings-panel > .MuiButton-root { justify-self: start; }
 
+.workspace-sidebar {
+  top: 10px;
+  height: calc(100vh - 20px);
+  height: calc(100dvh - 20px);
+  margin: 10px 0 10px 10px;
+  border-radius: 16px;
+}
+.workspace-sidebar .sidebar-link,
+.workspace-sidebar .sidebar-link.selected,
+.workspace-sidebar .sidebar-link-dashboard,
+.workspace-sidebar .sidebar-settings-link,
+.workspace-sidebar .sidebar-nav-group-toggle {
+  border-radius: 12px;
+}
+.workspace-sidebar .sidebar-link:not(.Mui-disabled):hover,
+.workspace-sidebar .sidebar-nav-group-toggle:hover {
+  border-radius: 12px;
+}
+
+.workspace-content .MuiButton-root {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+.workspace-content .MuiButton-root.MuiButton-sizeSmall {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 10px;
+}
+
+.personal-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.personal-panel-heading .MuiTypography-subtitle1 {
+  margin: 0;
+  color: #233149;
+  font-size: 13px;
+  font-weight: 700;
+}
+.personal-dialog-form {
+  display: grid;
+  gap: 13px;
+  padding-top: 8px !important;
+}
+
+html,
+body,
+* {
+  scrollbar-color: transparent transparent !important;
+  scrollbar-width: thin;
+}
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background-color: transparent !important;
+}
+.scrollbar-visible {
+  scrollbar-color: #8795a9 transparent !important;
+}
+.scrollbar-visible::-webkit-scrollbar-thumb {
+  background-color: #8795a9 !important;
+}
+.sidebar-nav.scrollbar-visible {
+  scrollbar-color: rgba(255, 255, 255, .45) transparent !important;
+}
+.sidebar-nav.scrollbar-visible::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, .45) !important;
+}
+
 @media (max-width: 820px) {
   .workspace-layout { height: 100dvh; padding-bottom: 0; }
   .workspace-main { height: 100dvh; min-height: 0; grid-template-rows: 62px minmax(0, 1fr); }
@@ -1510,19 +1585,20 @@ body {
 .workspace-content .personal-finance-tabs .MuiTab-root { min-height: 42px; }
 .workspace-content .personal-finance-tab-content { min-height: 0; padding-top: 8px; overflow: visible; }
 .date-range-filter {
+  width: 100%;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 9px;
-  margin: 0 12px 10px;
-  padding: 9px 10px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
   border: 1px solid var(--app-border);
-  border-radius: 9px;
-  background: #f8fafd;
+  border-radius: 12px;
+  background: #f3f6fb;
 }
 .date-range-filter .MuiFormControl-root { width: 168px; }
-.date-range-filter .MuiInputBase-root { min-height: 40px; background: #fff; }
-.date-range-filter .MuiButton-root { min-width: 44px; min-height: 40px; }
+.date-range-filter .MuiInputBase-root { min-height: 38px; background: #fff; }
+.date-range-filter .MuiButton-root { min-width: 44px; min-height: 34px; }
 .date-range-filter .MuiTypography-caption { margin-left: auto; color: #53627a; font-size: 11px; }
 .MuiTablePagination-root { color: #53627a; }
 .MuiTablePagination-actions .MuiIconButton-root { min-width: 40px; min-height: 40px; }
