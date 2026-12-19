@@ -1166,7 +1166,14 @@ function Workspace({
                   <Typography variant="subtitle1" sx={{ fontWeight: 680 }}>Cash flow</Typography>
                   <Typography variant="body2" color="text.secondary">Money moving in and out</Typography>
                 </Box>
-              <Button size="small" onClick={() => setActiveSection('cashFlow')}>View report</Button>
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<ShowChartOutlined />}
+                onClick={() => setActiveSection('cashFlow')}
+              >
+                View report
+              </Button>
               </Box>
               <Box className="cashflow-dashboard-chart" aria-label="Monthly cash inflows and outflows">
               {!company
@@ -1222,7 +1229,9 @@ function Workspace({
                 <Typography variant="subtitle1" sx={{ fontWeight: 680 }}>Recent activity</Typography>
                 <Typography variant="body2" color="text.secondary">The latest updates across your workspace</Typography>
               </Box>
-              <Button size="small" endIcon={<ArrowForward />} disabled>View all</Button>
+              <Button size="small" variant="outlined" startIcon={<ArrowForward />} disabled>
+                View all
+              </Button>
             </Box>
             <Box className="activity-empty">
               <Box className="activity-icon"><ReceiptLongOutlined /></Box>

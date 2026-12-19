@@ -1521,6 +1521,12 @@ body {
 .workspace-content .MuiButton-endIcon .MuiSvgIcon-root {
   font-size: 17px;
 }
+.workspace-content .MuiButton-startIcon { margin-right: 4px; }
+.workspace-content .MuiButton-endIcon { margin-left: 4px; }
+.workspace-content .MuiButton-sizeSmall .MuiButton-startIcon .MuiSvgIcon-root,
+.workspace-content .MuiButton-sizeSmall .MuiButton-endIcon .MuiSvgIcon-root {
+  font-size: 15px;
+}
 .workspace-content .MuiButton-root.MuiButton-sizeSmall {
   min-height: 30px;
   padding: 4px 9px;
