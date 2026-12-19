@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { WorkspaceActions } from './WorkspaceActions';
 
 type Account = {
   id: string;
@@ -212,15 +213,17 @@ export function BudgetsWorkspace({
             {financialYear ? ` · ${financialYear.name}` : ''}.
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<Add />} onClick={() => {
-          setError('');
-          setName('');
-          setDraftLines([]);
-          setEditingPlanId(null);
-          setDialogOpen(true);
-        }}>
-          New budget
-        </Button>
+        <WorkspaceActions>
+          <Button variant="contained" startIcon={<Add />} onClick={() => {
+            setError('');
+            setName('');
+            setDraftLines([]);
+            setEditingPlanId(null);
+            setDialogOpen(true);
+          }}>
+            New budget
+          </Button>
+        </WorkspaceActions>
       </Box>
 
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
@@ -232,7 +235,6 @@ export function BudgetsWorkspace({
           <Typography color="text.secondary">
             Add monthly targets for revenue or expense accounts in the active financial year.
           </Typography>
-          <Button variant="contained" startIcon={<Add />} onClick={() => setDialogOpen(true)}>Create a budget</Button>
         </Paper>
       ) : plans.map((plan) => (
         <Paper className="budget-plan-panel" key={plan.id} elevation={0}>

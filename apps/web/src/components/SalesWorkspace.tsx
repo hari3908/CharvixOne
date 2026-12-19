@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { WorkspaceActions } from './WorkspaceActions';
 
 export type SalesSection = 'customers' | 'invoices' | 'receivables' | 'quotes' | 'recurring' | 'advances';
 
@@ -345,31 +346,33 @@ export function SalesWorkspace({
           <Typography component="h1">{title}</Typography>
           <Typography color="text.secondary">{subtitle}</Typography>
         </Box>
-        {section === 'customers' && (
-          <Button variant="contained" startIcon={<Add />} onClick={() => setCustomerDialogOpen(true)}>
-            Add customer
-          </Button>
-        )}
-        {section === 'invoices' && (
-          <Button variant="contained" startIcon={<ReceiptLongOutlined />} onClick={() => setInvoiceDialogOpen(true)} disabled={!customers.length}>
-            Create invoice
-          </Button>
-        )}
-        {section === 'quotes' && (
-          <Button variant="contained" startIcon={<Add />} onClick={() => setQuoteDialogOpen(true)} disabled={!customers.length}>
-            Create quote
-          </Button>
-        )}
-        {section === 'recurring' && (
-          <Button variant="contained" startIcon={<Add />} onClick={() => setRecurringDialogOpen(true)} disabled={!customers.length}>
-            Add schedule
-          </Button>
-        )}
-        {section === 'advances' && (
-          <Button variant="contained" startIcon={<PaymentsOutlined />} onClick={() => setAdvanceDialogOpen(true)} disabled={!customers.length}>
-            Record advance
-          </Button>
-        )}
+        <WorkspaceActions>
+          {section === 'customers' && (
+            <Button variant="contained" startIcon={<Add />} onClick={() => setCustomerDialogOpen(true)}>
+              Add customer
+            </Button>
+          )}
+          {section === 'invoices' && (
+            <Button variant="contained" startIcon={<ReceiptLongOutlined />} onClick={() => setInvoiceDialogOpen(true)} disabled={!customers.length}>
+              Create invoice
+            </Button>
+          )}
+          {section === 'quotes' && (
+            <Button variant="contained" startIcon={<Add />} onClick={() => setQuoteDialogOpen(true)} disabled={!customers.length}>
+              Create quote
+            </Button>
+          )}
+          {section === 'recurring' && (
+            <Button variant="contained" startIcon={<Add />} onClick={() => setRecurringDialogOpen(true)} disabled={!customers.length}>
+              Add schedule
+            </Button>
+          )}
+          {section === 'advances' && (
+            <Button variant="contained" startIcon={<PaymentsOutlined />} onClick={() => setAdvanceDialogOpen(true)} disabled={!customers.length}>
+              Record advance
+            </Button>
+          )}
+        </WorkspaceActions>
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}

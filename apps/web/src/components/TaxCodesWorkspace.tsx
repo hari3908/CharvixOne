@@ -25,6 +25,7 @@ import {
   Typography,
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
+import { WorkspaceActions } from './WorkspaceActions';
 
 type TaxScope = 'SALES' | 'PURCHASE';
 type TaxCode = {
@@ -236,7 +237,9 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
               : 'Review tax amounts from posted invoices, bills, credit notes, and returns.'}
           </Typography>
         </Box>
-        {page === 'codes' && <Button variant="contained" startIcon={<Add />} onClick={openCreateDialog}>Add tax code</Button>}
+        <WorkspaceActions>
+          {page === 'codes' && <Button variant="contained" startIcon={<Add />} onClick={openCreateDialog}>Add tax code</Button>}
+        </WorkspaceActions>
       </Box>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')} sx={{ mb: 2 }}>{notice}</Alert>}

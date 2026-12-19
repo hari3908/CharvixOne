@@ -24,6 +24,7 @@ import {
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { WorkspaceActions } from './WorkspaceActions';
 
 type Account = { id: string; code: string; name: string; accountType: string; cashBank: boolean; active: boolean };
 type CostCentre = { id: string; code: string; name: string; active: boolean };
@@ -249,10 +250,12 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
             Manage employees, post gross pay and user-entered deductions, then record net payroll payment.
           </Typography>
         </Box>
-        <Box className="payroll-actions">
-          <Button variant="outlined" startIcon={<PersonAddAlt1Outlined />} onClick={() => setDialog('employee')}>Add employee</Button>
-          <Button variant="contained" startIcon={<Add />} disabled={!activeEmployees.length} onClick={openRunDialog}>New payroll run</Button>
-        </Box>
+        <WorkspaceActions>
+          <Box className="payroll-actions">
+            <Button variant="outlined" startIcon={<PersonAddAlt1Outlined />} onClick={() => setDialog('employee')}>Add employee</Button>
+            <Button variant="contained" startIcon={<Add />} disabled={!activeEmployees.length} onClick={openRunDialog}>New payroll run</Button>
+          </Box>
+        </WorkspaceActions>
       </Box>
       <Alert severity="info">
         Jurisdiction-neutral workflow: deduction amounts are entered by your payroll administrator. Statutory tax calculations and filings are not provided.

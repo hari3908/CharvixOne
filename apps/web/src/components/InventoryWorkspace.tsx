@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { WorkspaceActions } from './WorkspaceActions';
 
 type Account = {
   id: string;
@@ -356,12 +357,14 @@ export function InventoryWorkspace({
             Track stock across warehouses with moving weighted-average costing. Posted purchase bills receive stock; posted sales invoices issue it and record cost of goods sold.
           </Typography>
         </Box>
-        <Box className="inventory-actions">
-          <Button variant="outlined" startIcon={<SwapHorizOutlined />} onClick={() => setTransferDialogOpen(true)}>Transfer stock</Button>
-          <Button variant="outlined" startIcon={<FactCheckOutlined />} onClick={() => setAdjustmentDialogOpen(true)}>Count stock</Button>
-          <Button variant="outlined" startIcon={<Add />} onClick={() => setWarehouseDialogOpen(true)}>Add warehouse</Button>
-          <Button variant="contained" startIcon={<Add />} onClick={() => setItemDialogOpen(true)}>Add item</Button>
-        </Box>
+        <WorkspaceActions>
+          <Box className="inventory-actions">
+            <Button variant="outlined" startIcon={<SwapHorizOutlined />} onClick={() => setTransferDialogOpen(true)}>Transfer stock</Button>
+            <Button variant="outlined" startIcon={<FactCheckOutlined />} onClick={() => setAdjustmentDialogOpen(true)}>Count stock</Button>
+            <Button variant="outlined" startIcon={<Add />} onClick={() => setWarehouseDialogOpen(true)}>Add warehouse</Button>
+            <Button variant="contained" startIcon={<Add />} onClick={() => setItemDialogOpen(true)}>Add item</Button>
+          </Box>
+        </WorkspaceActions>
       </Box>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')} sx={{ mb: 2 }}>{notice}</Alert>}

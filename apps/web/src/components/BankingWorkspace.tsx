@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { WorkspaceActions } from './WorkspaceActions';
 
 type BankAccount = {
   id: string;
@@ -306,13 +307,15 @@ export function BankingWorkspace({
             Record statement transactions and match them with posted ledger entries.
           </Typography>
         </Box>
-        <Box className="banking-actions">
-          <Button variant="outlined" startIcon={<UploadFileOutlined />} onClick={() => importInput.current?.click()} disabled={!selectedAccount || importing}>
-            {importing ? 'Importing…' : 'Import CSV'}
-          </Button>
-          <Button variant="outlined" startIcon={<Add />} onClick={() => setAccountDialog(true)}>Add bank account</Button>
-          <Button variant="contained" startIcon={<Add />} onClick={() => setStatementDialog(true)} disabled={!selectedAccount}>Add statement line</Button>
-        </Box>
+        <WorkspaceActions>
+          <Box className="banking-actions">
+            <Button variant="outlined" startIcon={<UploadFileOutlined />} onClick={() => importInput.current?.click()} disabled={!selectedAccount || importing}>
+              {importing ? 'Importing…' : 'Import CSV'}
+            </Button>
+            <Button variant="outlined" startIcon={<Add />} onClick={() => setAccountDialog(true)}>Add bank account</Button>
+            <Button variant="contained" startIcon={<Add />} onClick={() => setStatementDialog(true)} disabled={!selectedAccount}>Add statement line</Button>
+          </Box>
+        </WorkspaceActions>
       </Box>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')} sx={{ mb: 2 }}>{notice}</Alert>}
@@ -321,7 +324,6 @@ export function BankingWorkspace({
           <AccountBalanceOutlined />
           <Typography variant="subtitle1" sx={{ fontWeight: 650 }}>Add a bank account</Typography>
           <Typography color="text.secondary" variant="body2">Choose a cash/bank ledger account and link its last four digits.</Typography>
-          <Button variant="contained" onClick={() => setAccountDialog(true)}>Add bank account</Button>
         </Paper>
       ) : (
         <>

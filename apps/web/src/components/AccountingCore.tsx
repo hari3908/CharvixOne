@@ -28,6 +28,7 @@ import {
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { WorkspaceActions } from './WorkspaceActions';
 
 export type AccountingSection =
   | 'overview'
@@ -295,7 +296,6 @@ export function AccountingCore({
     <Box className="accounting-core">
       <Box className="accounting-page-heading">
         <Box>
-          {section === 'ledger' && <Button className="accounting-back" startIcon={<ArrowBack />} onClick={onBackToAccounts}>Accounts</Button>}
           <Typography className="accounting-kicker">ACCOUNTING</Typography>
           <Typography component="h1">{title}</Typography>
           <Typography color="text.secondary">
@@ -309,8 +309,11 @@ export function AccountingCore({
             {section === 'ledger' && `Posted activity in ${selectedAccount?.code ?? ''} for the active financial year.`}
           </Typography>
         </Box>
-        {section === 'accounts' && <Button variant="contained" startIcon={<Add />} onClick={() => setAccountDialogOpen(true)}>Add account</Button>}
-        {section === 'journals' && <Button variant="contained" startIcon={<PostAdd />} onClick={() => setJournalDialogOpen(true)}>New journal</Button>}
+        <WorkspaceActions>
+          {section === 'ledger' && <Button className="accounting-back" startIcon={<ArrowBack />} onClick={onBackToAccounts}>Accounts</Button>}
+          {section === 'accounts' && <Button variant="contained" startIcon={<Add />} onClick={() => setAccountDialogOpen(true)}>Add account</Button>}
+          {section === 'journals' && <Button variant="contained" startIcon={<PostAdd />} onClick={() => setJournalDialogOpen(true)}>New journal</Button>}
+        </WorkspaceActions>
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}

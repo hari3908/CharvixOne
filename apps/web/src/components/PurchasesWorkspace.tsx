@@ -430,34 +430,32 @@ export function PurchasesWorkspace({
   }
 
   return (
-    <Box>
-      <Box className="welcome-row">
-        <Box>
-          <Typography className="page-eyebrow">SUPPLIER ACCOUNTING</Typography>
-          <Typography component="h1" variant="h4" sx={{ fontWeight: 740 }}>Purchases</Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.75 }}>
-            Record supplier bills and payments against your company books.
-          </Typography>
-        </Box>
-        {(page === 'suppliers' || page === 'bills' || page === 'orders') && <Button variant="contained" startIcon={<Add />} onClick={() => {
-          setError('');
-          if (page === 'suppliers') setSupplierDialog(true);
-          else if (page === 'orders') setOrderDialog(true);
-          else setBillDialog(true);
-        }}>
-          {page === 'suppliers' ? 'Add supplier' : page === 'orders' ? 'New order' : 'New bill'}
-        </Button>}
-      </Box>
+    <Box className="purchases-workspace">
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')} sx={{ mb: 2 }}>{notice}</Alert>}
-      <Tabs value={page} onChange={(_, value: Page) => setPage(value)}
-        className="purchases-tabs" aria-label="Purchases views">
-        <Tab id="purchases-tab-bills" aria-controls="purchases-tabpanel" value="bills" label="Bills" />
-        <Tab id="purchases-tab-suppliers" aria-controls="purchases-tabpanel" value="suppliers" label="Suppliers" />
-        <Tab id="purchases-tab-payables" aria-controls="purchases-tabpanel" value="payables" label="Payables" />
-        <Tab id="purchases-tab-orders" aria-controls="purchases-tabpanel" value="orders" label="Orders" />
-        <Tab id="purchases-tab-returns" aria-controls="purchases-tabpanel" value="returns" label="Returns" />
-      </Tabs>
+      <Box className="purchases-toolbar">
+        <Tabs value={page} onChange={(_, value: Page) => setPage(value)}
+          className="purchases-tabs" variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile
+          aria-label="Purchases views">
+          <Tab id="purchases-tab-bills" aria-controls="purchases-tabpanel" value="bills" label="Bills" />
+          <Tab id="purchases-tab-suppliers" aria-controls="purchases-tabpanel" value="suppliers" label="Suppliers" />
+          <Tab id="purchases-tab-payables" aria-controls="purchases-tabpanel" value="payables" label="Payables" />
+          <Tab id="purchases-tab-orders" aria-controls="purchases-tabpanel" value="orders" label="Orders" />
+          <Tab id="purchases-tab-returns" aria-controls="purchases-tabpanel" value="returns" label="Returns" />
+        </Tabs>
+        <Box className="purchases-actions">
+          {(page === 'suppliers' || page === 'bills' || page === 'orders') && (
+            <Button variant="contained" startIcon={<Add />} onClick={() => {
+              setError('');
+              if (page === 'suppliers') setSupplierDialog(true);
+              else if (page === 'orders') setOrderDialog(true);
+              else setBillDialog(true);
+            }}>
+              {page === 'suppliers' ? 'Add supplier' : page === 'orders' ? 'New order' : 'New bill'}
+            </Button>
+          )}
+        </Box>
+      </Box>
       {page === 'orders' && <DateRangeFilter label="Purchase orders" from={rangeFrom} to={rangeTo}
         onFromChange={setRangeFrom} onToChange={setRangeTo} total={purchaseOrders.length} visible={filteredOrders.length} />}
       {page === 'returns' && <DateRangeFilter label="Supplier returns" from={rangeFrom} to={rangeTo}

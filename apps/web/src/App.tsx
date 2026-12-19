@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   AccountBalanceOutlined,
   AccountBalanceWalletOutlined,
@@ -38,7 +38,6 @@ import {
   Button,
   ButtonBase,
   CircularProgress,
-  Collapse,
   CssBaseline,
   Divider,
   IconButton,
@@ -48,6 +47,8 @@ import {
   MenuItem,
   Paper,
   Stack,
+  Tab,
+  Tabs,
   TextField,
   ThemeProvider,
   Tooltip,
@@ -71,6 +72,7 @@ import { ProjectAccountingWorkspace } from './components/ProjectAccountingWorksp
 import { PayrollWorkspace } from './components/PayrollWorkspace';
 import { PersonalFinanceWorkspace } from './components/PersonalFinanceWorkspace';
 import { SettingsWorkspace } from './components/SettingsWorkspace';
+import { WorkspaceActionsContext } from './components/WorkspaceActions';
 
 type AuthUser = { id: string; email: string };
 type AuthMode = 'login' | 'register';
@@ -741,7 +743,7 @@ const navigation = [
 
 const navigationGroups = [
   { title: 'Accounting', icon: AccountBalanceOutlined, sections: ['accounts', 'journals'] as const },
-  { title: 'Sales', icon: PointOfSaleOutlined, sections: ['customers', 'invoices', 'receivables', 'quotes', 'recurring', 'advances'] as const },
+  { title: 'Sales & Receivables', icon: PointOfSaleOutlined, sections: ['customers', 'invoices', 'receivables', 'quotes', 'recurring', 'advances'] as const },
   { title: 'Purchases', icon: ShoppingCartOutlined, sections: ['purchases'] as const },
   { title: 'Operations', icon: Inventory2Outlined, sections: ['inventory', 'budgets', 'fixedAssets', 'projectAccounting', 'payroll'] as const },
   { title: 'Cash & tax', icon: PaymentsOutlined, sections: ['banking', 'taxCodes'] as const },
@@ -778,11 +780,12 @@ function Workspace({
   const [logoutError, setLogoutError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
   const [activeSection, setActiveSection] = useState<WorkspaceSection>('overview');
+  const workspaceContentRef = useRef<HTMLDivElement>(null);
+  const [workspaceActionsTarget, setWorkspaceActionsTarget] = useState<HTMLDivElement | null>(null);
   const [mobileMenu, setMobileMenu] = useState<{
     group: MobileMenuGroup;
     anchorPosition: { top: number; left: number };
   } | null>(null);
-  const [expandedNavigationGroup, setExpandedNavigationGroup] = useState<string | null>('Accounting');
   const [companyMenuAnchor, setCompanyMenuAnchor] = useState<HTMLElement | null>(null);
   const [profileMenuAnchor, setProfileMenuAnchor] = useState<HTMLElement | null>(null);
   const [ledgerAccountId, setLedgerAccountId] = useState<string>();
@@ -792,6 +795,10 @@ function Workspace({
   const [reportError, setReportError] = useState('');
   const [chartReady, setChartReady] = useState(!company);
   const firstLetter = user.email.charAt(0).toUpperCase();
+
+  useEffect(() => {
+    workspaceContentRef.current?.scrollTo({ top: 0 });
+  }, [activeSection]);
 
   useEffect(() => {
     const timers = new Map<HTMLElement, number>();
@@ -898,13 +905,6 @@ function Workspace({
     ? new Intl.NumberFormat(undefined, { style: 'currency', currency: company.currencyCode, maximumFractionDigits: 2 }).format(value)
     : '—';
 
-  useEffect(() => {
-    const activeGroup = navigationGroups.find((group) => group.sections.some((section) => section === activeSection));
-    if (activeGroup) {
-      setExpandedNavigationGroup(activeGroup.title);
-    }
-  }, [activeSection]);
-
   async function handleLogout() {
     setProfileMenuAnchor(null);
     setLoggingOut(true);
@@ -938,29 +938,19 @@ function Workspace({
     });
   }
 
-  const activeNavigationItem = navigation.find((item) => item.section === activeSection);
-  const activePageTitle = activeSection === 'overview'
-    ? 'Dashboard'
-    : activeSection === 'accounts'
-      ? 'Chart of accounts'
-      : activeSection === 'journals'
-        ? 'Journal entries'
-        : activeSection === 'trialBalance'
-          ? 'Trial balance'
-          : activeSection === 'profitAndLoss'
-            ? 'Profit & loss'
-            : activeSection === 'balanceSheet'
-              ? 'Balance sheet'
-              : activeSection === 'cashFlow'
-                ? 'Cash flow'
-                : activeSection === 'periodClose'
-                  ? 'Close financial year'
-                  : activeSection === 'settings'
-                    ? 'Settings'
-                  : activeNavigationItem?.title ?? 'General ledger';
-  const activeGroupTitle = navigationGroups.find(
+  const activeNavigationGroup = navigationGroups.find(
     (group) => group.sections.some((section) => section === activeSection),
-  )?.title ?? (activeSection === 'ledger' ? 'Accounting' : null);
+  ) ?? (activeSection === 'ledger' ? navigationGroups[0] : null);
+  const activeHeaderTitle = activeNavigationGroup?.title
+    ?? (activeSection === 'overview' ? 'Dashboard' : 'Settings');
+  const ActiveHeaderIcon = activeNavigationGroup?.icon
+    ?? (activeSection === 'overview' ? DashboardOutlined : SettingsOutlined);
+  const activeTabSection = activeNavigationGroup?.sections.find(
+    (section) => section === activeSection,
+  ) ?? activeNavigationGroup?.sections[0];
+  const hasWorkspaceModuleToolbar = Boolean(
+    activeNavigationGroup && activeNavigationGroup.sections.length > 1 && activeTabSection,
+  );
 
   return (
     <Box className="workspace-layout">
@@ -979,52 +969,25 @@ function Workspace({
             <DashboardOutlined fontSize="small" />
             <span className="sidebar-link-label">Dashboard</span>
           </ButtonBase>
-          {navigationGroups.map((group) => (
-            <Box className="sidebar-nav-group" key={group.title}>
+          {navigationGroups.map((group) => {
+            const selected = activeNavigationGroup?.title === group.title;
+            const Icon = group.icon;
+            return (
               <ButtonBase
-                className={`sidebar-nav-group-toggle${expandedNavigationGroup === group.title ? ' expanded' : ''}`}
-                aria-expanded={expandedNavigationGroup === group.title}
-                aria-controls={`sidebar-group-${group.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
-                onClick={() => setExpandedNavigationGroup((expanded) => (
-                  expanded === group.title ? null : group.title
-                ))}
+                key={group.title}
+                className={`sidebar-link sidebar-module-link${selected ? ' selected' : ''}`}
+                aria-current={selected ? 'page' : undefined}
+                onClick={() => {
+                  const section = group.sections.find((item) => item === activeSection) ?? group.sections[0];
+                  setActiveSection(section);
+                  workspaceContentRef.current?.scrollTo({ top: 0 });
+                }}
               >
-                <group.icon className="sidebar-nav-group-icon" fontSize="small" />
-                <Typography className="sidebar-nav-group-title">{group.title}</Typography>
-                <ExpandMore
-                  className={expandedNavigationGroup !== group.title ? 'collapsed' : ''}
-                  fontSize="small"
-                />
+                <Icon fontSize="small" />
+                <span className="sidebar-link-label">{group.title}</span>
               </ButtonBase>
-              <Collapse
-                in={expandedNavigationGroup === group.title}
-                timeout="auto"
-              >
-                <Stack
-                  id={`sidebar-group-${group.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
-                  className="sidebar-nav-group-items"
-                  spacing={0.35}
-                >
-                  {group.sections.map((section) => {
-                    const item = navigation.find((entry) => entry.section === section);
-                    if (!item) return null;
-                    const Icon = item.icon;
-                    return (
-                      <ButtonBase
-                        key={item.section}
-                        className={`sidebar-link${activeSection === item.section ? ' selected' : ''}`}
-                        aria-current={activeSection === item.section ? 'page' : undefined}
-                        onClick={() => setActiveSection(item.section)}
-                      >
-                        <Icon fontSize="small" />
-                        <span className="sidebar-link-label">{item.title}</span>
-                      </ButtonBase>
-                    );
-                  })}
-                </Stack>
-              </Collapse>
-            </Box>
-          ))}
+            );
+          })}
         </Stack>
         <Box className="sidebar-bottom">
           <Divider />
@@ -1041,15 +1004,9 @@ function Workspace({
 
       <Box component="main" id="workspace-main" className="workspace-main">
         <Box component="header" className="workspace-topbar">
-          <Box className="mobile-brand"><BrandMark /><Typography sx={{ fontWeight: 750 }}>CharvixOne</Typography></Box>
-          <Box className="topbar-breadcrumb" aria-label="Current page">
-            {activeGroupTitle && (
-              <>
-                <Typography className="topbar-section-title">{activeGroupTitle}</Typography>
-                <ChevronRight className="topbar-breadcrumb-separator" />
-              </>
-            )}
-            <Typography className="topbar-page-title">{activePageTitle}</Typography>
+          <Box className="topbar-breadcrumb" aria-label="Current module">
+            <ActiveHeaderIcon className="topbar-module-icon" fontSize="small" />
+            <Typography className="topbar-page-title">{activeHeaderTitle}</Typography>
           </Box>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <Box className="topbar-date"><CalendarMonthOutlined fontSize="small" /> {new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</Box>
@@ -1138,8 +1095,45 @@ function Workspace({
           </MenuItem>
         </Menu>
 
-        <Box className={`workspace-content${activeSection === 'personalFinance' ? ' workspace-content-personal' : ''}`}>
+        <Box
+          ref={workspaceContentRef}
+          className={`workspace-content${activeSection === 'personalFinance' ? ' workspace-content-personal' : ''}${hasWorkspaceModuleToolbar ? ' workspace-content-with-module-tabs' : ''}`}
+        >
           {logoutError && <Alert severity="error" sx={{ mb: 2 }}>{logoutError}</Alert>}
+          {hasWorkspaceModuleToolbar && activeNavigationGroup && activeTabSection && (
+            <Box className="workspace-module-toolbar">
+              <Box className="workspace-module-tabs">
+                <Tabs
+                  value={activeTabSection}
+                  onChange={(_, value) => {
+                    const section = activeNavigationGroup.sections.find((item) => item === value);
+                    if (section) setActiveSection(section);
+                  }}
+                  variant="scrollable"
+                  scrollButtons="auto"
+                  allowScrollButtonsMobile
+                  aria-label={`${activeNavigationGroup.title} pages`}
+                >
+                  {activeNavigationGroup.sections.map((section) => {
+                    const item = navigation.find((entry) => entry.section === section);
+                    if (!item) return null;
+                    const Icon = item.icon;
+                    return (
+                      <Tab
+                        key={item.section}
+                        value={item.section}
+                        label={item.title}
+                        icon={<Icon fontSize="small" />}
+                        iconPosition="start"
+                      />
+                    );
+                  })}
+                </Tabs>
+              </Box>
+              <Box className="workspace-module-actions" ref={setWorkspaceActionsTarget} />
+            </Box>
+          )}
+          <WorkspaceActionsContext.Provider value={workspaceActionsTarget}>
           {activeSection === 'overview' ? (
             <>
           <Box className="welcome-row">
@@ -1305,6 +1299,7 @@ function Workspace({
               <Button variant="contained" onClick={onSetup}>Set up a company</Button>
             </Paper>
           )}
+          </WorkspaceActionsContext.Provider>
         </Box>
       </Box>
       <Box component="nav" className="mobile-bottom-nav" aria-label="Primary navigation">
@@ -1325,8 +1320,14 @@ function Workspace({
         slotProps={{ paper: { sx: { maxHeight: 'min(70vh, 560px)', width: 'min(292px, calc(100vw - 24px))' } } }}
       >
         {(mobileMenu?.group === 'modules'
-          ? navigationGroups.filter((group) => group.title !== 'Accounting' && group.title !== 'Sales' && group.title !== 'Purchases')
-          : navigationGroups.filter((group) => group.title.toLowerCase() === mobileMenu?.group)
+          ? navigationGroups.filter((group) => group.title !== 'Accounting' && group.title !== 'Sales & Receivables' && group.title !== 'Purchases')
+          : navigationGroups.filter((group) => group.title === (
+            mobileMenu?.group === 'sales'
+              ? 'Sales & Receivables'
+              : mobileMenu?.group === 'purchases'
+                ? 'Purchases'
+                : 'Accounting'
+          ))
         ).map((group) => (
           <Box key={group.title} className="mobile-nav-menu-group">
             <Typography className="mobile-nav-menu-heading">{group.title}</Typography>

@@ -23,6 +23,7 @@ import {
   Typography,
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
+import { WorkspaceActions } from './WorkspaceActions';
 
 type CostCentre = { id: string; code: string; name: string; active: boolean };
 type Project = {
@@ -177,10 +178,12 @@ export function ProjectAccountingWorkspace({
             Track journal activity by team, department, or project. Allocate individual journal lines when posting.
           </Typography>
         </Box>
-        <Box className="project-accounting-actions">
-          <Button variant="outlined" startIcon={<Add />} onClick={() => setDialog('centre')}>Cost centre</Button>
-          <Button variant="contained" startIcon={<Add />} onClick={() => setDialog('project')}>Project</Button>
-        </Box>
+        <WorkspaceActions>
+          <Box className="project-accounting-actions">
+            <Button variant="outlined" startIcon={<Add />} onClick={() => setDialog('centre')}>Cost centre</Button>
+            <Button variant="contained" startIcon={<Add />} onClick={() => setDialog('project')}>Project</Button>
+          </Box>
+        </WorkspaceActions>
       </Box>
 
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}

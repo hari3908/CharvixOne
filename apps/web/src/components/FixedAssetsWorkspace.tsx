@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { WorkspaceActions } from './WorkspaceActions';
 
 type Account = {
   id: string;
@@ -311,13 +312,15 @@ export function FixedAssetsWorkspace({
             {financialYear ? ` · ${financialYear.startsOn} to ${financialYear.endsOn}` : ''}.
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<Add />} onClick={() => {
-          setError('');
-          setDraft(blankDraft());
-          setDialogOpen(true);
-        }}>
-          Add asset
-        </Button>
+        <WorkspaceActions>
+          <Button variant="contained" startIcon={<Add />} onClick={() => {
+            setError('');
+            setDraft(blankDraft());
+            setDialogOpen(true);
+          }}>
+            Add asset
+          </Button>
+        </WorkspaceActions>
       </Box>
 
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
@@ -353,7 +356,6 @@ export function FixedAssetsWorkspace({
             <Typography color="text.secondary">
               Add a capital asset to post its acquisition and start tracking depreciation.
             </Typography>
-            <Button variant="contained" startIcon={<Add />} onClick={() => setDialogOpen(true)}>Add your first asset</Button>
           </Box>
         ) : (
           <>
