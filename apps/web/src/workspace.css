@@ -791,3 +791,56 @@ button, input { font: inherit; }
   .auth-form { gap: 17px; }
   .auth-form .MuiOutlinedInput-root { height: 51px; }
 }
+
+.landing-page {
+  color: #302833;
+  background: #fff;
+}
+.landing-page .landing-announcement {
+  color: #fff;
+  background: #553b50;
+}
+.landing-page .landing-announcement svg { color: #e8c9df; }
+.landing-page .landing-header {
+  border-bottom: 1px solid #eee8ed;
+  background: #fff;
+}
+.landing-page .landing-brand,
+.landing-page .landing-brand h6 { color: #302833; }
+.landing-page .landing-brand .brand-mark {
+  border-radius: 10px;
+  background: #714b67;
+  transform: none;
+}
+.landing-page .landing-actions .landing-signin { color: #5e5661; }
+.landing-page .landing-actions .MuiButton-contained,
+.landing-page .landing-hero-actions .MuiButton-contained {
+  color: #fff;
+  background: #714b67;
+}
+.landing-page .landing-actions .MuiButton-contained:hover,
+.landing-page .landing-hero-actions .MuiButton-contained:hover { background: #5b3b53; }
+.landing-page .landing-hero {
+  color: #302833;
+  background: #f7f3f6;
+}
+.landing-page .landing-hero-copy h1 {
+  color: #302833;
+  font-family: "DM Sans", "Segoe UI", Arial, sans-serif;
+  font-weight: 720;
+}
+.landing-page .landing-hero-copy h1 span,
+.landing-page .landing-kicker,
+.landing-page .landing-features-kicker { color: #714b67; }
+.landing-page .landing-kicker span { background: #a77a9a; }
+.landing-page .landing-lead { color: #6e6672; }
+.landing-page .landing-secondary-action { color: #554b58; }
+.landing-page .landing-features-heading h2 { color: #302833; }
+.landing-page .hero-art-orbit {
+  border-color: #e5d7e3;
+  background: #fff;
+}
+.landing-page .hero-art-sun { background: #e4d3e1; }
+.landing-page .hero-art-spark { color: #714b67; }
+.landing-page .hero-art-card-heading .brand-mark { background: #714b67; }
+.landing-page .hero-art-bars i { background: #a77a9a; }

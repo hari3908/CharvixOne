@@ -345,7 +345,7 @@ function LandingPage({
   return (
     <Box className="landing-page">
       <Box className="landing-announcement">
-        <span>Business and personal finance, thoughtfully together</span>
+        <span>One connected workspace for every part of your finances</span>
         <ArrowForward aria-hidden="true" />
       </Box>
       <Box component="header" className="landing-header">
@@ -372,12 +372,12 @@ function LandingPage({
             <Box className="landing-hero-copy">
               <Box className="landing-kicker"><span /> YOUR FINANCIAL HOME</Box>
               <Typography component="h1">
-                All your finances,
+                Run your finances
                 <br />
-                <span>clearly in view.</span>
+                <span>in one clear view.</span>
               </Typography>
               <Typography className="landing-lead">
-                A simple, considered workspace for business accounting and personal finance.
+                Bring accounting, operations, and personal money into one calm, connected workspace.
               </Typography>
               <Stack className="landing-hero-actions" direction="row" spacing={1.5}>
                 <Button
@@ -412,9 +412,9 @@ function LandingPage({
           </Box>
           <Box component="section" className="landing-features" aria-labelledby="landing-features-title">
             <Box className="landing-features-heading">
-              <Typography className="landing-features-kicker">A LITTLE MORE CLARITY, EVERY DAY</Typography>
+              <Typography className="landing-features-kicker">ONE WORKSPACE. EVERYTHING IN SYNC.</Typography>
               <Typography id="landing-features-title" component="h2">
-                Your finances, working together.
+                All the tools to move forward.
               </Typography>
             </Box>
             <Box className="landing-features-grid">
@@ -422,7 +422,7 @@ function LandingPage({
                 <Box className="landing-feature-icon"><MenuBookOutlined /></Box>
                 <Box className="landing-feature-title">
                   <Typography component="h3">Business accounting</Typography>
-                  <span>Planned</span>
+                  <span>Available</span>
                 </Box>
                 <Typography color="text.secondary">
                   Organize accounts, understand cash flow, and get a clearer picture of business performance.
@@ -432,7 +432,7 @@ function LandingPage({
                 <Box className="landing-feature-icon"><ReceiptLongOutlined /></Box>
                 <Box className="landing-feature-title">
                   <Typography component="h3">Sales &amp; expenses</Typography>
-                  <span>Planned</span>
+                  <span>Available</span>
                 </Box>
                 <Typography color="text.secondary">
                   Keep invoices, purchases, and everyday spending connected in one workspace.
@@ -442,7 +442,7 @@ function LandingPage({
                 <Box className="landing-feature-icon"><AutoGraphOutlined /></Box>
                 <Box className="landing-feature-title">
                   <Typography component="h3">Personal finance</Typography>
-                  <span>Planned</span>
+                  <span>Available</span>
                 </Box>
                 <Typography color="text.secondary">
                   Make room for personal budgets, savings goals, and a view of your finances over time.
