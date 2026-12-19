@@ -1,5 +1,6 @@
 import { Box, Button, TextField, Typography } from '@mui/material';
 import { RestartAlt } from '@mui/icons-material';
+import type { ReactNode } from 'react';
 
 export function filterRowsByDateRange<T>(
   rows: readonly T[],
@@ -22,6 +23,7 @@ export function DateRangeFilter({
   onToChange,
   total,
   visible,
+  actions,
 }: {
   label: string;
   from: string;
@@ -30,6 +32,7 @@ export function DateRangeFilter({
   onToChange: (value: string) => void;
   total: number;
   visible: number;
+  actions?: ReactNode;
 }) {
   return (
     <Box className="date-range-filter" role="group" aria-label={`${label} date range`}>
@@ -61,6 +64,7 @@ export function DateRangeFilter({
       <Typography variant="caption" aria-live="polite">
         {visible} matching records · {total} total
       </Typography>
+      {actions && <Box className="date-range-filter-actions">{actions}</Box>}
     </Box>
   );
 }

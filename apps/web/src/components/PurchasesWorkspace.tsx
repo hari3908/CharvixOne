@@ -444,26 +444,26 @@ export function PurchasesWorkspace({
           <Tab id="purchases-tab-returns" aria-controls="purchases-tabpanel" value="returns" label="Returns" />
         </Tabs>
         <Box className="purchases-actions">
-          {(page === 'suppliers' || page === 'bills' || page === 'orders') && (
+          {page === 'suppliers' && (
             <Button variant="contained" startIcon={<Add />} onClick={() => {
               setError('');
-              if (page === 'suppliers') setSupplierDialog(true);
-              else if (page === 'orders') setOrderDialog(true);
-              else setBillDialog(true);
+              setSupplierDialog(true);
             }}>
-              {page === 'suppliers' ? 'Add supplier' : page === 'orders' ? 'New order' : 'New bill'}
+              Add supplier
             </Button>
           )}
         </Box>
       </Box>
       {page === 'orders' && <DateRangeFilter label="Purchase orders" from={rangeFrom} to={rangeTo}
-        onFromChange={setRangeFrom} onToChange={setRangeTo} total={purchaseOrders.length} visible={filteredOrders.length} />}
+        onFromChange={setRangeFrom} onToChange={setRangeTo} total={purchaseOrders.length} visible={filteredOrders.length}
+        actions={<Button variant="contained" startIcon={<Add />} onClick={() => { setError(''); setOrderDialog(true); }}>New order</Button>} />}
       {page === 'returns' && <DateRangeFilter label="Supplier returns" from={rangeFrom} to={rangeTo}
         onFromChange={setRangeFrom} onToChange={setRangeTo} total={purchaseReturns.length} visible={filteredReturns.length} />}
       {page === 'payables' && <DateRangeFilter label="Supplier payables" from={rangeFrom} to={rangeTo}
         onFromChange={setRangeFrom} onToChange={setRangeTo} total={payables.length} visible={filteredPayables.length} />}
       {page === 'bills' && <DateRangeFilter label="Purchase bills" from={rangeFrom} to={rangeTo}
-        onFromChange={setRangeFrom} onToChange={setRangeTo} total={bills.length} visible={filteredBills.length} />}
+        onFromChange={setRangeFrom} onToChange={setRangeTo} total={bills.length} visible={filteredBills.length}
+        actions={<Button variant="contained" startIcon={<Add />} onClick={() => { setError(''); setBillDialog(true); }}>New bill</Button>} />}
       <Paper className="dashboard-panel purchases-table-panel" elevation={0}
         role="tabpanel" id="purchases-tabpanel" aria-labelledby={`purchases-tab-${page}`} tabIndex={0}>
         {page === 'suppliers' ? (

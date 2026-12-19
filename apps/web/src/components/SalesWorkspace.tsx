@@ -352,41 +352,35 @@ export function SalesWorkspace({
               Add customer
             </Button>
           )}
-          {section === 'invoices' && (
-            <Button variant="contained" startIcon={<ReceiptLongOutlined />} onClick={() => setInvoiceDialogOpen(true)} disabled={!customers.length}>
-              Create invoice
-            </Button>
-          )}
-          {section === 'quotes' && (
-            <Button variant="contained" startIcon={<Add />} onClick={() => setQuoteDialogOpen(true)} disabled={!customers.length}>
-              Create quote
-            </Button>
-          )}
-          {section === 'recurring' && (
-            <Button variant="contained" startIcon={<Add />} onClick={() => setRecurringDialogOpen(true)} disabled={!customers.length}>
-              Add schedule
-            </Button>
-          )}
-          {section === 'advances' && (
-            <Button variant="contained" startIcon={<PaymentsOutlined />} onClick={() => setAdvanceDialogOpen(true)} disabled={!customers.length}>
-              Record advance
-            </Button>
-          )}
         </WorkspaceActions>
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
-      {section === 'invoices' && <DateRangeFilter label="Sales invoices" from={rangeFrom} to={rangeTo}
-        onFromChange={setRangeFrom} onToChange={setRangeTo} total={invoices.length} visible={filteredInvoices.length} />}
-      {section === 'quotes' && <DateRangeFilter label="Sales quotes" from={rangeFrom} to={rangeTo}
-        onFromChange={setRangeFrom} onToChange={setRangeTo} total={quotes.length} visible={filteredQuotes.length} />}
-      {section === 'recurring' && <DateRangeFilter label="Recurring invoices" from={rangeFrom} to={rangeTo}
-        onFromChange={setRangeFrom} onToChange={setRangeTo} total={recurringInvoices.length} visible={filteredRecurring.length} />}
-      {section === 'advances' && <DateRangeFilter label="Customer advances" from={rangeFrom} to={rangeTo}
-        onFromChange={setRangeFrom} onToChange={setRangeTo} total={advances.length} visible={filteredAdvances.length} />}
-      {section === 'receivables' && <DateRangeFilter label="Receivables" from={rangeFrom} to={rangeTo}
-        onFromChange={setRangeFrom} onToChange={setRangeTo} total={receivables.length} visible={filteredReceivables.length} />}
+      {section === 'invoices' && (
+        <DateRangeFilter label="Sales invoices" from={rangeFrom} to={rangeTo}
+          onFromChange={setRangeFrom} onToChange={setRangeTo} total={invoices.length} visible={filteredInvoices.length}
+          actions={<Button variant="contained" startIcon={<ReceiptLongOutlined />} onClick={() => setInvoiceDialogOpen(true)} disabled={!customers.length}>Create invoice</Button>} />
+      )}
+      {section === 'quotes' && (
+        <DateRangeFilter label="Sales quotes" from={rangeFrom} to={rangeTo}
+          onFromChange={setRangeFrom} onToChange={setRangeTo} total={quotes.length} visible={filteredQuotes.length}
+          actions={<Button variant="contained" startIcon={<Add />} onClick={() => setQuoteDialogOpen(true)} disabled={!customers.length}>Create quote</Button>} />
+      )}
+      {section === 'recurring' && (
+        <DateRangeFilter label="Recurring invoices" from={rangeFrom} to={rangeTo}
+          onFromChange={setRangeFrom} onToChange={setRangeTo} total={recurringInvoices.length} visible={filteredRecurring.length}
+          actions={<Button variant="contained" startIcon={<Add />} onClick={() => setRecurringDialogOpen(true)} disabled={!customers.length}>Add schedule</Button>} />
+      )}
+      {section === 'advances' && (
+        <DateRangeFilter label="Customer advances" from={rangeFrom} to={rangeTo}
+          onFromChange={setRangeFrom} onToChange={setRangeTo} total={advances.length} visible={filteredAdvances.length}
+          actions={<Button variant="contained" startIcon={<PaymentsOutlined />} onClick={() => setAdvanceDialogOpen(true)} disabled={!customers.length}>Record advance</Button>} />
+      )}
+      {section === 'receivables' && (
+        <DateRangeFilter label="Receivables" from={rangeFrom} to={rangeTo}
+          onFromChange={setRangeFrom} onToChange={setRangeTo} total={receivables.length} visible={filteredReceivables.length} />
+      )}
       {loading ? (
         <Box className="accounting-loading"><CircularProgress size={26} /></Box>
       ) : section === 'customers' ? (

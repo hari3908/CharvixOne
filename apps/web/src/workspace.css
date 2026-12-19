@@ -1572,6 +1572,38 @@ body,
 .date-range-filter .MuiInputBase-root { min-height: 38px; background: #fff; }
 .date-range-filter .MuiButton-root { min-width: 44px; min-height: 34px; }
 .date-range-filter .MuiTypography-caption { margin-left: auto; color: #53627a; font-size: 11px; }
+.date-range-filter-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.date-range-filter .date-range-filter-actions .MuiButton-root {
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.date-range-filter .date-range-filter-actions .MuiButton-contained {
+  color: #fff;
+  background: #bd4d35;
+  box-shadow: none;
+}
+.date-range-filter .date-range-filter-actions .MuiButton-contained:hover { background: #9e3b28; }
+.date-range-filter .date-range-filter-actions .MuiButton-outlined {
+  border-color: #aab5c5;
+  color: #354258;
+  background: #fff;
+}
+.date-range-filter .date-range-filter-actions .MuiButton-outlined:hover {
+  border-color: #718099;
+  background: #f7f9fc;
+}
 .MuiTablePagination-root { color: #53627a; }
 .MuiTablePagination-actions .MuiIconButton-root { min-width: 40px; min-height: 40px; }
 .workspace-sidebar .sidebar-link { min-height: 44px; }

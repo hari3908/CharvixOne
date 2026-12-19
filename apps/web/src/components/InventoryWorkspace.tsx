@@ -359,8 +359,6 @@ export function InventoryWorkspace({
         </Box>
         <WorkspaceActions>
           <Box className="inventory-actions">
-            <Button variant="outlined" startIcon={<SwapHorizOutlined />} onClick={() => setTransferDialogOpen(true)}>Transfer stock</Button>
-            <Button variant="outlined" startIcon={<FactCheckOutlined />} onClick={() => setAdjustmentDialogOpen(true)}>Count stock</Button>
             <Button variant="outlined" startIcon={<Add />} onClick={() => setWarehouseDialogOpen(true)}>Add warehouse</Button>
             <Button variant="contained" startIcon={<Add />} onClick={() => setItemDialogOpen(true)}>Add item</Button>
           </Box>
@@ -381,9 +379,6 @@ export function InventoryWorkspace({
             <Typography variant="body2" color="text.secondary">Quantities and current weighted-average value</Typography>
           </Box>
         </Box>
-        <DateRangeFilter label="Warehouse transfers" from={transferFrom} to={transferTo}
-          onFromChange={setTransferFrom} onToChange={setTransferTo}
-          total={transfers.length} visible={filteredTransfers.length} />
         <TableContainer>
           <Table size="small" aria-label="Warehouse transfers">
             <TableHead><TableRow><TableCell>SKU</TableCell><TableCell>Item</TableCell><TableCell>Warehouse</TableCell><TableCell align="right">On hand</TableCell><TableCell align="right">Avg. unit cost</TableCell><TableCell align="right">Value</TableCell></TableRow></TableHead>
@@ -435,6 +430,10 @@ export function InventoryWorkspace({
             <Typography variant="body2" color="text.secondary">Move stock between locations without changing inventory value</Typography>
           </Box>
         </Box>
+        <DateRangeFilter label="Warehouse transfers" from={transferFrom} to={transferTo}
+          onFromChange={setTransferFrom} onToChange={setTransferTo}
+          total={transfers.length} visible={filteredTransfers.length}
+          actions={<Button variant="contained" startIcon={<SwapHorizOutlined />} onClick={() => setTransferDialogOpen(true)}>Transfer stock</Button>} />
         <TableContainer>
           <Table size="small" aria-label="Inventory items">
             <TableHead><TableRow><TableCell>Transfer</TableCell><TableCell>Date</TableCell><TableCell>Item</TableCell><TableCell>From</TableCell><TableCell>To</TableCell><TableCell align="right">Quantity</TableCell><TableCell align="right">Unit cost</TableCell></TableRow></TableHead>
@@ -463,7 +462,8 @@ export function InventoryWorkspace({
         </Box>
         <DateRangeFilter label="Stock count adjustments" from={adjustmentFrom} to={adjustmentTo}
           onFromChange={setAdjustmentFrom} onToChange={setAdjustmentTo}
-          total={adjustments.length} visible={filteredAdjustments.length} />
+          total={adjustments.length} visible={filteredAdjustments.length}
+          actions={<Button variant="contained" startIcon={<FactCheckOutlined />} onClick={() => setAdjustmentDialogOpen(true)}>Count stock</Button>} />
         <TableContainer>
           <Table size="small" aria-label="Stock count adjustments">
             <TableHead><TableRow><TableCell>Adjustment</TableCell><TableCell>Date</TableCell><TableCell>Item</TableCell><TableCell>Warehouse</TableCell><TableCell align="right">System</TableCell><TableCell align="right">Counted</TableCell><TableCell align="right">Change</TableCell><TableCell align="right">Value</TableCell><TableCell>Reason</TableCell></TableRow></TableHead>

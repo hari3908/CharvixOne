@@ -252,8 +252,7 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
         </Box>
         <WorkspaceActions>
           <Box className="payroll-actions">
-            <Button variant="outlined" startIcon={<PersonAddAlt1Outlined />} onClick={() => setDialog('employee')}>Add employee</Button>
-            <Button variant="contained" startIcon={<Add />} disabled={!activeEmployees.length} onClick={openRunDialog}>New payroll run</Button>
+            {tab === 1 && <Button variant="outlined" startIcon={<PersonAddAlt1Outlined />} onClick={() => setDialog('employee')}>Add employee</Button>}
           </Box>
         </WorkspaceActions>
       </Box>
@@ -269,7 +268,8 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
         </Tabs>
         {tab === 0 && <DateRangeFilter label="Payroll runs" from={runFrom} to={runTo}
           onFromChange={setRunFrom} onToChange={setRunTo}
-          total={runs.length} visible={filteredRuns.length} />}
+          total={runs.length} visible={filteredRuns.length}
+          actions={<Button variant="contained" startIcon={<Add />} disabled={!activeEmployees.length} onClick={openRunDialog}>New payroll run</Button>} />}
         {tab === 0 && (filteredRuns.length ? <TableContainer><Table size="small" aria-label="Payroll runs">
           <TableHead><TableRow><TableCell>Reference</TableCell><TableCell>Date</TableCell><TableCell>Employees</TableCell>
             <TableCell align="right">Gross pay</TableCell><TableCell align="right">Deductions</TableCell>

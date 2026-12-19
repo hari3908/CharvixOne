@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Add, Close, EditOutlined, InsightsOutlined } from '@mui/icons-material';
 import {
   Alert,
@@ -214,15 +214,17 @@ export function BudgetsWorkspace({
           </Typography>
         </Box>
         <WorkspaceActions>
-          <Button variant="contained" startIcon={<Add />} onClick={() => {
-            setError('');
-            setName('');
-            setDraftLines([]);
-            setEditingPlanId(null);
-            setDialogOpen(true);
-          }}>
-            New budget
-          </Button>
+          {!plans.length && (
+            <Button variant="contained" startIcon={<Add />} onClick={() => {
+              setError('');
+              setName('');
+              setDraftLines([]);
+              setEditingPlanId(null);
+              setDialogOpen(true);
+            }}>
+              New budget
+            </Button>
+          )}
         </WorkspaceActions>
       </Box>
 
@@ -236,7 +238,7 @@ export function BudgetsWorkspace({
             Add monthly targets for revenue or expense accounts in the active financial year.
           </Typography>
         </Paper>
-      ) : plans.map((plan) => (
+      ) : plans.map((plan, index) => (
         <Paper className="budget-plan-panel" key={plan.id} elevation={0}>
           <Box className="budget-plan-heading">
             <Box>
@@ -275,7 +277,21 @@ export function BudgetsWorkspace({
               )}
             </Box>
           </Box>
-          <BudgetPlanTable plan={plan} formatMoney={formatMoney} />
+          <BudgetPlanTable
+            plan={plan}
+            formatMoney={formatMoney}
+            actions={index === 0 && (
+              <Button variant="contained" startIcon={<Add />} onClick={() => {
+                setError('');
+                setName('');
+                setDraftLines([]);
+                setEditingPlanId(null);
+                setDialogOpen(true);
+              }}>
+                New budget
+              </Button>
+            )}
+          />
         </Paper>
       ))}
 
@@ -361,9 +377,10 @@ export function BudgetsWorkspace({
   );
 }
 
-function BudgetPlanTable({ plan, formatMoney }: {
+function BudgetPlanTable({ plan, formatMoney, actions }: {
   plan: BudgetPlan;
   formatMoney: (value: number) => string;
+  actions?: ReactNode;
 }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -373,7 +390,7 @@ function BudgetPlanTable({ plan, formatMoney }: {
     <>
       <DateRangeFilter label="Budget performance" from={from} to={to}
         onFromChange={setFrom} onToChange={setTo}
-        total={plan.lines.length} visible={filteredLines.length} />
+        total={plan.lines.length} visible={filteredLines.length} actions={actions} />
       <TableContainer>
         <Table size="small" aria-label={`${plan.name} budget performance`}>
           <TableHead>

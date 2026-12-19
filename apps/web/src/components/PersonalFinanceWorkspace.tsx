@@ -557,7 +557,19 @@ export function PersonalFinanceWorkspace() {
                 onToChange={setTransactionTo}
                 total={transactions.length}
                 visible={filteredTransactions.length}
+                actions={
+                  <Stack direction="row" spacing={1} className="personal-filter-actions">
+                    <Button component="a" href="/v1/personal/transactions/export" variant="outlined" size="small">Export CSV</Button>
+                    <Button component="label" variant="contained" size="small" disabled={saving}>
+                      Import CSV
+                      <input hidden type="file" accept=".csv,text/csv" onChange={(event) => void importTransactionsCsv(event)} />
+                    </Button>
+                  </Stack>
+                }
               />
+              <Typography className="personal-import-note" variant="caption" color="text.secondary">
+                CSV imports require account_id, transaction_date, direction, amount, category, and description columns. Re-importing the same file will not create duplicates.
+              </Typography>
               <TableContainer><Table size="small" aria-label="Personal transactions">
                 <TableHead><TableRow><TableCell>Date</TableCell><TableCell>Description</TableCell><TableCell>Category</TableCell><TableCell>Account</TableCell><TableCell>Type</TableCell><TableCell align="right">Amount</TableCell></TableRow></TableHead>
                 <TableBody>{filteredTransactions.slice(transactionPage * rowsPerPage, (transactionPage + 1) * rowsPerPage).map((transaction) => (
@@ -572,16 +584,6 @@ export function PersonalFinanceWorkspace() {
               </Table></TableContainer>
               <ListPagination count={filteredTransactions.length} page={transactionPage} onPageChange={setTransactionPage} />
             </Paper>
-            <Paper className="personal-finance-panel" elevation={0}>
-              <Typography variant="subtitle1">Transaction import and export</Typography>
-              <Typography color="text.secondary" variant="body2">CSV imports require account_id, transaction_date, direction, amount, category, and description columns. Importing the same file again will not create duplicates.</Typography>
-              <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                <Button component="a" href="/v1/personal/transactions/export" variant="outlined">Export transactions CSV</Button>
-                <Button component="label" variant="contained" disabled={saving}>Import transactions CSV
-                  <input hidden type="file" accept=".csv,text/csv" onChange={(event) => void importTransactionsCsv(event)} />
-                </Button>
-              </Stack>
-            </Paper>
           </>
         )}
 
@@ -590,9 +592,6 @@ export function PersonalFinanceWorkspace() {
             <Paper className="personal-finance-panel" elevation={0}>
               <Box className="personal-panel-heading">
                 <Typography variant="subtitle1">Monthly budgets</Typography>
-                <Button size="small" variant="contained" startIcon={<Add />} onClick={() => setBudgetDialogOpen(true)}>
-                  Add budget
-                </Button>
               </Box>
               <DateRangeFilter
                 label="Monthly budgets"
@@ -602,6 +601,7 @@ export function PersonalFinanceWorkspace() {
                 onToChange={setBudgetTo}
                 total={budgets.length}
                 visible={filteredBudgets.length}
+                actions={<Button size="small" variant="contained" startIcon={<Add />} onClick={() => setBudgetDialogOpen(true)}>Add budget</Button>}
               />
               <TableContainer><Table size="small" aria-label="Monthly budgets">
                 <TableHead><TableRow><TableCell>Month</TableCell><TableCell>Category</TableCell><TableCell align="right">Limit</TableCell><TableCell align="right">Spent</TableCell><TableCell align="right">Remaining</TableCell></TableRow></TableHead>

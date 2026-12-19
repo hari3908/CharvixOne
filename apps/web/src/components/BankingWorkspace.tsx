@@ -309,11 +309,7 @@ export function BankingWorkspace({
         </Box>
         <WorkspaceActions>
           <Box className="banking-actions">
-            <Button variant="outlined" startIcon={<UploadFileOutlined />} onClick={() => importInput.current?.click()} disabled={!selectedAccount || importing}>
-              {importing ? 'Importing…' : 'Import CSV'}
-            </Button>
             <Button variant="outlined" startIcon={<Add />} onClick={() => setAccountDialog(true)}>Add bank account</Button>
-            <Button variant="contained" startIcon={<Add />} onClick={() => setStatementDialog(true)} disabled={!selectedAccount}>Add statement line</Button>
           </Box>
         </WorkspaceActions>
       </Box>
@@ -351,9 +347,6 @@ export function BankingWorkspace({
                   {pendingCount} statement {pendingCount === 1 ? 'transaction' : 'transactions'} need matching
                 </Typography>
               </Box>
-              <Button size="small" startIcon={<AutorenewOutlined />} onClick={() => void loadReconciliation(selectedAccountId)}>
-                Refresh
-              </Button>
             </Box>
             <DateRangeFilter
               label="Bank statement"
@@ -363,6 +356,17 @@ export function BankingWorkspace({
               onToChange={setDateTo}
               total={statementLines.length}
               visible={filteredStatementLines.length}
+              actions={
+                <Box className="banking-actions">
+                  <Button variant="outlined" startIcon={<UploadFileOutlined />} onClick={() => importInput.current?.click()} disabled={!selectedAccount || importing}>
+                    {importing ? 'Importing…' : 'Import CSV'}
+                  </Button>
+                  <Button variant="outlined" startIcon={<AutorenewOutlined />} onClick={() => void loadReconciliation(selectedAccountId)}>
+                    Refresh
+                  </Button>
+                  <Button variant="contained" startIcon={<Add />} onClick={() => setStatementDialog(true)} disabled={!selectedAccount}>Add statement line</Button>
+                </Box>
+              }
             />
             <TableContainer>
               <Table size="small" aria-label="Bank statement reconciliation">

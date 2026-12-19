@@ -312,7 +312,6 @@ export function AccountingCore({
         <WorkspaceActions>
           {section === 'ledger' && <Button className="accounting-back" startIcon={<ArrowBack />} onClick={onBackToAccounts}>Accounts</Button>}
           {section === 'accounts' && <Button variant="contained" startIcon={<Add />} onClick={() => setAccountDialogOpen(true)}>Add account</Button>}
-          {section === 'journals' && <Button variant="contained" startIcon={<PostAdd />} onClick={() => setJournalDialogOpen(true)}>New journal</Button>}
         </WorkspaceActions>
       </Box>
 
@@ -348,7 +347,8 @@ export function AccountingCore({
         <Paper className="accounting-table-panel" elevation={0}>
           <DateRangeFilter label="Journal entries" from={journalFrom} to={journalTo}
             onFromChange={setJournalFrom} onToChange={setJournalTo}
-            total={journals.length} visible={filteredJournals.length} />
+            total={journals.length} visible={filteredJournals.length}
+            actions={<Button variant="contained" startIcon={<PostAdd />} onClick={() => setJournalDialogOpen(true)}>New journal</Button>} />
           <TableContainer>
             <Table size="small" aria-label="Posted journal entries">
               <TableHead><TableRow><TableCell>Date</TableCell><TableCell>Reference</TableCell><TableCell>Description</TableCell><TableCell>Status</TableCell><TableCell align="right">Amount</TableCell><TableCell align="right">Lines</TableCell><TableCell align="right">Actions</TableCell></TableRow></TableHead>

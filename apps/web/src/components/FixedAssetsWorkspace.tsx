@@ -313,13 +313,15 @@ export function FixedAssetsWorkspace({
           </Typography>
         </Box>
         <WorkspaceActions>
-          <Button variant="contained" startIcon={<Add />} onClick={() => {
-            setError('');
-            setDraft(blankDraft());
-            setDialogOpen(true);
-          }}>
-            Add asset
-          </Button>
+          {!assets.length && (
+            <Button variant="contained" startIcon={<Add />} onClick={() => {
+              setError('');
+              setDraft(blankDraft());
+              setDialogOpen(true);
+            }}>
+              Add asset
+            </Button>
+          )}
         </WorkspaceActions>
       </Box>
 
@@ -361,7 +363,16 @@ export function FixedAssetsWorkspace({
           <>
             <DateRangeFilter label="Fixed assets" from={assetFrom} to={assetTo}
               onFromChange={setAssetFrom} onToChange={setAssetTo}
-              total={assets.length} visible={filteredAssets.length} />
+              total={assets.length} visible={filteredAssets.length}
+              actions={
+                <Button variant="contained" startIcon={<Add />} onClick={() => {
+                  setError('');
+                  setDraft(blankDraft());
+                  setDialogOpen(true);
+                }}>
+                  Add asset
+                </Button>
+              } />
             <TableContainer>
               <Table size="small" aria-label="Fixed asset register">
               <TableHead>
