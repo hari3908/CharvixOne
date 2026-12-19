@@ -278,10 +278,6 @@ export function BankingWorkspace({
     }
   }
 
-  if (loading) {
-    return <Box sx={{ display: 'grid', minHeight: 260, placeItems: 'center' }}><CircularProgress /></Box>;
-  }
-
   const selectedAccount = accounts.find((account) => account.id === selectedAccountId);
   const filteredAccounts = accounts.filter((account) =>
     `${account.displayName} ${account.accountCode} ${account.accountName} ${account.accountLastFour} ${account.statementLineCount} ${account.reconciledCount}`
@@ -296,6 +292,10 @@ export function BankingWorkspace({
     filteredStatementLines,
     `${selectedAccountId}:${dateFrom}:${dateTo}:${statementQuery}`,
   );
+
+  if (loading) {
+    return <Box sx={{ display: 'grid', minHeight: 260, placeItems: 'center' }}><CircularProgress /></Box>;
+  }
 
   return (
     <Box>

@@ -91,6 +91,7 @@ export function DateRangeFilter({
         />
       )}
       <TextField
+        className="date-range-date-field"
         size="small"
         type="date"
         label="From date"
@@ -99,6 +100,7 @@ export function DateRangeFilter({
         slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: to || undefined } }}
       />
       <TextField
+        className="date-range-date-field"
         size="small"
         type="date"
         label="To date"
@@ -106,7 +108,7 @@ export function DateRangeFilter({
         onChange={(event) => onToChange(event.target.value)}
         slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: from || undefined } }}
       />
-      {extraFilters}
+      {extraFilters && <Box className="date-range-extra-filters">{extraFilters}</Box>}
       {showClear && (
         <Button
           className="date-range-clear"
