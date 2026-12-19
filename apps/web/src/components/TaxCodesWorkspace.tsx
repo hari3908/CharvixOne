@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Add, PercentOutlined } from '@mui/icons-material';
+import { AssessmentOutlined, EditOutlined, PercentOutlined } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -265,7 +265,7 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
           onChange={setTaxCodeQuery}
           total={taxCodes.length}
           visible={filteredTaxCodes.length}
-          actions={<Button variant="contained" startIcon={<Add />} onClick={openCreateDialog}>Add tax code</Button>}
+          actions={<Button variant="contained" startIcon={<PercentOutlined />} onClick={openCreateDialog}>Add tax code</Button>}
         />
       )}
       {page === 'register' ? (
@@ -289,7 +289,7 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
               </TextField>
             }
             actions={
-              <Button variant="contained" disabled={saving || !registerFrom || !registerTo} onClick={() => void loadRegister()}>
+              <Button variant="contained" startIcon={<AssessmentOutlined />} disabled={saving || !registerFrom || !registerTo} onClick={() => void loadRegister()}>
                 {saving ? 'Loading…' : 'Run register'}
               </Button>
             }
@@ -344,7 +344,7 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
                     <TableCell align="right">{taxCode.rate}%</TableCell>
                     <TableCell>{taxCode.accountCode} · {taxCode.accountName}</TableCell>
                     <TableCell>{taxCode.active ? 'Active' : 'Inactive'}</TableCell>
-                    <TableCell align="right"><Button size="small" onClick={() => openEditDialog(taxCode)}>Edit</Button></TableCell>
+                    <TableCell align="right"><Button size="small" startIcon={<EditOutlined />} onClick={() => openEditDialog(taxCode)}>Edit</Button></TableCell>
                   </TableRow>
                 ))}
                 {!filteredTaxCodes.length && <TableRow><TableCell colSpan={7}>{taxCodes.length ? 'No tax codes match your search.' : 'No tax codes configured yet.'}</TableCell></TableRow>}
@@ -378,7 +378,7 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
             {editingTaxCode && <FormControlLabel control={<Switch checked={form.active} onChange={(event) => setForm({ ...form, active: event.target.checked })} />} label="Tax code active" />}
             {!availableAccounts.length && <Alert severity="warning">Create an active {form.scope === 'SALES' ? 'liability' : 'non-cash asset'} account before adding this tax code.</Alert>}
           </DialogContent>
-          <DialogActions><Button onClick={() => setDialogOpen(false)}>Cancel</Button><Button type="submit" variant="contained" disabled={saving || !availableAccounts.length}>{saving ? 'Saving…' : editingTaxCode ? 'Save changes' : 'Add tax code'}</Button></DialogActions>
+          <DialogActions><Button onClick={() => setDialogOpen(false)}>Cancel</Button><Button type="submit" variant="contained" startIcon={editingTaxCode ? <EditOutlined /> : <PercentOutlined />} disabled={saving || !availableAccounts.length}>{saving ? 'Saving…' : editingTaxCode ? 'Save changes' : 'Add tax code'}</Button></DialogActions>
         </Box>
       </Dialog>
     </Box>

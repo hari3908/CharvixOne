@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Add, AssessmentOutlined, PrecisionManufacturingOutlined } from '@mui/icons-material';
+import { AssessmentOutlined, DeleteOutlineOutlined, PrecisionManufacturingOutlined, TrendingDownOutlined } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -316,7 +316,7 @@ export function FixedAssetsWorkspace({
         </Box>
         <WorkspaceActions>
           {!assets.length && (
-            <Button variant="contained" startIcon={<Add />} onClick={() => {
+            <Button variant="contained" startIcon={<PrecisionManufacturingOutlined />} onClick={() => {
               setError('');
               setDraft(blankDraft());
               setDialogOpen(true);
@@ -368,7 +368,7 @@ export function FixedAssetsWorkspace({
               total={assets.length} visible={filteredAssets.length}
               query={assetQuery} onQueryChange={setAssetQuery} searchLabel="fixed assets"
               actions={
-                <Button variant="contained" startIcon={<Add />} onClick={() => {
+                <Button variant="contained" startIcon={<PrecisionManufacturingOutlined />} onClick={() => {
                   setError('');
                   setDraft(blankDraft());
                   setDialogOpen(true);
@@ -409,7 +409,7 @@ export function FixedAssetsWorkspace({
                     </TableCell>
                     <TableCell>
                       {!asset.disposed && (
-                        <Button size="small" variant="outlined" onClick={() => {
+                        <Button size="small" variant="outlined" startIcon={<DeleteOutlineOutlined />} onClick={() => {
                           setError('');
                           setDisposalDate(localDate());
                           setDisposalProceeds('0');
@@ -521,7 +521,7 @@ export function FixedAssetsWorkspace({
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={saving || !draft.assetNumber.trim() || !draft.name.trim()}>
+            <Button type="submit" variant="contained" startIcon={<PrecisionManufacturingOutlined />} disabled={saving || !draft.assetNumber.trim() || !draft.name.trim()}>
               {saving ? 'Saving…' : 'Record asset'}
             </Button>
           </DialogActions>
@@ -567,7 +567,7 @@ export function FixedAssetsWorkspace({
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setDisposalAsset(null)} disabled={disposing}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={disposing || !disposalDate || Number(disposalProceeds) < 0}>
+            <Button type="submit" variant="contained" startIcon={<TrendingDownOutlined />} disabled={disposing || !disposalDate || Number(disposalProceeds) < 0}>
               {disposing ? 'Posting…' : 'Post disposal'}
             </Button>
           </DialogActions>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Add, AccountTreeOutlined } from '@mui/icons-material';
+import { AccountTreeOutlined, CategoryOutlined } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -210,19 +210,19 @@ export function ProjectAccountingWorkspace({
           <SearchFilter label="Project allocations" value={query} onChange={setQuery}
             total={allocations.length} visible={filteredAllocations.length}
             actions={<Box className="project-accounting-actions">
-              <Button variant="outlined" startIcon={<Add />} onClick={() => setDialog('centre')}>Cost centre</Button>
-              <Button variant="contained" startIcon={<Add />} onClick={() => setDialog('project')}>Project</Button>
+              <Button variant="outlined" startIcon={<CategoryOutlined />} onClick={() => setDialog('centre')}>Cost centre</Button>
+              <Button variant="contained" startIcon={<AccountTreeOutlined />} onClick={() => setDialog('project')}>Project</Button>
             </Box>} />
         )}
         {tab === 1 && (
           <SearchFilter label="Projects" value={query} onChange={setQuery}
             total={projects.length} visible={filteredProjects.length}
-            actions={<Button variant="contained" startIcon={<Add />} onClick={() => setDialog('project')}>Project</Button>} />
+            actions={<Button variant="contained" startIcon={<AccountTreeOutlined />} onClick={() => setDialog('project')}>Project</Button>} />
         )}
         {tab === 2 && (
           <SearchFilter label="Cost centres" value={query} onChange={setQuery}
             total={centres.length} visible={filteredCentres.length}
-            actions={<Button variant="contained" startIcon={<Add />} onClick={() => setDialog('centre')}>Cost centre</Button>} />
+            actions={<Button variant="contained" startIcon={<CategoryOutlined />} onClick={() => setDialog('centre')}>Cost centre</Button>} />
         )}
         {tab === 0 && (
           allocations.length ? (
@@ -304,7 +304,7 @@ export function ProjectAccountingWorkspace({
           </DialogContent>
           <DialogActions>
             <Button onClick={closeDialog} disabled={saving}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={saving || !code.trim() || !name.trim()}>
+            <Button type="submit" variant="contained" startIcon={dialog === 'project' ? <AccountTreeOutlined /> : <CategoryOutlined />} disabled={saving || !code.trim() || !name.trim()}>
               {saving ? 'Saving…' : 'Create'}
             </Button>
           </DialogActions>

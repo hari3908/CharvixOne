@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Add, PaidOutlined, PersonAddAlt1Outlined } from '@mui/icons-material';
+import { PaidOutlined, PersonAddAlt1Outlined } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -272,7 +272,7 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
           onFromChange={setRunFrom} onToChange={setRunTo}
           total={runs.length} visible={filteredRuns.length}
           query={runQuery} onQueryChange={setRunQuery} searchLabel="payroll runs"
-          actions={<Button variant="contained" startIcon={<Add />} disabled={!activeEmployees.length} onClick={openRunDialog}>New payroll run</Button>} />}
+          actions={<Button variant="contained" startIcon={<PaidOutlined />} disabled={!activeEmployees.length} onClick={openRunDialog}>New payroll run</Button>} />}
         {tab === 0 && (filteredRuns.length ? <TableContainer><Table size="small" aria-label="Payroll runs">
           <TableHead><TableRow><TableCell>Reference</TableCell><TableCell>Date</TableCell><TableCell>Employees</TableCell>
             <TableCell align="right">Gross pay</TableCell><TableCell align="right">Deductions</TableCell>
@@ -328,7 +328,7 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
             </TextField>
           </DialogContent>
           <DialogActions><Button onClick={closeDialog} disabled={saving}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={saving || !employeeCode.trim() || !employeeName.trim() || !employeeGross}>
+            <Button type="submit" variant="contained" startIcon={<PersonAddAlt1Outlined />} disabled={saving || !employeeCode.trim() || !employeeName.trim() || !employeeGross}>
               {saving ? 'Saving…' : 'Add employee'}</Button></DialogActions>
         </Box>
       </Dialog>
@@ -372,7 +372,7 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
             </Box>
           </DialogContent>
           <DialogActions><Button onClick={closeDialog} disabled={saving}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={saving || !reference.trim() || !runLines.length}>
+            <Button type="submit" variant="contained" startIcon={<PaidOutlined />} disabled={saving || !reference.trim() || !runLines.length}>
               {saving ? 'Posting…' : 'Post payroll'}</Button></DialogActions>
         </Box>
       </Dialog>
@@ -391,7 +391,7 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
             </TextField>
           </DialogContent>
           <DialogActions><Button onClick={closeDialog} disabled={saving}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={saving || !fundingAccountId}>{saving ? 'Paying…' : 'Confirm payment'}</Button></DialogActions>
+            <Button type="submit" variant="contained" startIcon={<PaidOutlined />} disabled={saving || !fundingAccountId}>{saving ? 'Paying…' : 'Confirm payment'}</Button></DialogActions>
         </Box>
       </Dialog>
     </Box>

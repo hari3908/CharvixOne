@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Add, AccountBalanceOutlined, AutorenewOutlined, UploadFileOutlined } from '@mui/icons-material';
+import { AccountBalanceOutlined, AutorenewOutlined, CheckCircleOutlined, ReceiptLongOutlined, UploadFileOutlined } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -320,7 +320,7 @@ export function BankingWorkspace({
         </Box>
         <WorkspaceActions>
           <Box className="banking-actions">
-            {!accounts.length && <Button variant="outlined" startIcon={<Add />} onClick={() => setAccountDialog(true)}>Add bank account</Button>}
+            {!accounts.length && <Button variant="outlined" startIcon={<AccountBalanceOutlined />} onClick={() => setAccountDialog(true)}>Add bank account</Button>}
           </Box>
         </WorkspaceActions>
       </Box>
@@ -340,7 +340,7 @@ export function BankingWorkspace({
             onChange={setAccountQuery}
             total={accounts.length}
             visible={filteredAccounts.length}
-            actions={<Button variant="contained" startIcon={<Add />} onClick={() => setAccountDialog(true)}>Add bank account</Button>}
+            actions={<Button variant="contained" startIcon={<AccountBalanceOutlined />} onClick={() => setAccountDialog(true)}>Add bank account</Button>}
           />
           <Box className="banking-account-list">
             {filteredAccounts.map((account) => (
@@ -387,7 +387,7 @@ export function BankingWorkspace({
                   <Button variant="outlined" startIcon={<AutorenewOutlined />} onClick={() => void loadReconciliation(selectedAccountId)}>
                     Refresh
                   </Button>
-                  <Button variant="contained" startIcon={<Add />} onClick={() => setStatementDialog(true)} disabled={!selectedAccount}>Add statement line</Button>
+                  <Button variant="contained" startIcon={<ReceiptLongOutlined />} onClick={() => setStatementDialog(true)} disabled={!selectedAccount}>Add statement line</Button>
                 </Box>
               }
             />
@@ -419,7 +419,7 @@ export function BankingWorkspace({
                               ))}
                             </TextField>}
                       </TableCell>
-                      <TableCell align="right">{!line.reconciled && <Button size="small" disabled={!selectedMatches[line.id] || saving} onClick={() => void matchLine(line.id)}>Match</Button>}</TableCell>
+                      <TableCell align="right">{!line.reconciled && <Button size="small" startIcon={<CheckCircleOutlined />} disabled={!selectedMatches[line.id] || saving} onClick={() => void matchLine(line.id)}>Match</Button>}</TableCell>
                     </TableRow>
                   ))}
                   {!filteredStatementLines.length && <TableRow><TableCell colSpan={6}>{statementLines.length ? 'No transactions match these filters.' : 'No statement transactions yet.'}</TableCell></TableRow>}
@@ -443,7 +443,7 @@ export function BankingWorkspace({
             </TextField>
             <TextField required label="Account number (last 4 digits)" slotProps={{ htmlInput: { maxLength: 4, inputMode: 'numeric' } }} value={accountForm.accountLastFour} onChange={(event) => setAccountForm({ ...accountForm, accountLastFour: event.target.value.replace(/\D/g, '').slice(0, 4) })} />
           </DialogContent>
-          <DialogActions><Button onClick={() => setAccountDialog(false)}>Cancel</Button><Button type="submit" variant="contained" disabled={saving || !cashAccounts.length}>{saving ? 'Saving…' : 'Add account'}</Button></DialogActions>
+          <DialogActions><Button onClick={() => setAccountDialog(false)}>Cancel</Button><Button type="submit" variant="contained" startIcon={<AccountBalanceOutlined />} disabled={saving || !cashAccounts.length}>{saving ? 'Saving…' : 'Add account'}</Button></DialogActions>
         </Box>
       </Dialog>
       <Dialog open={statementDialog} onClose={() => setStatementDialog(false)} fullWidth maxWidth="sm">
@@ -455,7 +455,7 @@ export function BankingWorkspace({
             <TextField label="Reference" value={statementForm.reference} onChange={(event) => setStatementForm({ ...statementForm, reference: event.target.value })} />
             <TextField required type="number" label={`Amount (${currencyCode})`} helperText="Deposits are positive; withdrawals are negative." slotProps={{ htmlInput: { step: '0.01' } }} value={statementForm.amount} onChange={(event) => setStatementForm({ ...statementForm, amount: event.target.value })} />
           </DialogContent>
-          <DialogActions><Button onClick={() => setStatementDialog(false)}>Cancel</Button><Button type="submit" variant="contained" disabled={saving}>{saving ? 'Saving…' : 'Add transaction'}</Button></DialogActions>
+          <DialogActions><Button onClick={() => setStatementDialog(false)}>Cancel</Button><Button type="submit" variant="contained" startIcon={<ReceiptLongOutlined />} disabled={saving}>{saving ? 'Saving…' : 'Add transaction'}</Button></DialogActions>
         </Box>
       </Dialog>
     </Box>

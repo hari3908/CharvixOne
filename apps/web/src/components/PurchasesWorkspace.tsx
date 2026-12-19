@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Add, Inventory2Outlined, PaymentsOutlined } from '@mui/icons-material';
+import { DescriptionOutlined, Inventory2Outlined, PaymentsOutlined, PersonAddAlt1Outlined, ShoppingCartOutlined } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -460,13 +460,13 @@ export function PurchasesWorkspace({
           onChange={setSupplierQuery}
           total={suppliers.length}
           visible={filteredSuppliers.length}
-          actions={<Button variant="contained" startIcon={<Add />} onClick={() => { setError(''); setSupplierDialog(true); }}>Add supplier</Button>}
+          actions={<Button variant="contained" startIcon={<PersonAddAlt1Outlined />} onClick={() => { setError(''); setSupplierDialog(true); }}>Add supplier</Button>}
         />
       )}
       {page === 'orders' && <DateRangeFilter label="Purchase orders" from={rangeFrom} to={rangeTo}
         onFromChange={setRangeFrom} onToChange={setRangeTo} total={purchaseOrders.length} visible={filteredOrders.length}
         query={rangeQuery} onQueryChange={setRangeQuery} searchLabel="purchase orders"
-        actions={<Button variant="contained" startIcon={<Add />} onClick={() => { setError(''); setOrderDialog(true); }}>New order</Button>} />}
+        actions={<Button variant="contained" startIcon={<ShoppingCartOutlined />} onClick={() => { setError(''); setOrderDialog(true); }}>New order</Button>} />}
       {page === 'returns' && <DateRangeFilter label="Supplier returns" from={rangeFrom} to={rangeTo}
         onFromChange={setRangeFrom} onToChange={setRangeTo} total={purchaseReturns.length} visible={filteredReturns.length}
         query={rangeQuery} onQueryChange={setRangeQuery} searchLabel="supplier returns" />}
@@ -476,7 +476,7 @@ export function PurchasesWorkspace({
       {page === 'bills' && <DateRangeFilter label="Purchase bills" from={rangeFrom} to={rangeTo}
         onFromChange={setRangeFrom} onToChange={setRangeTo} total={bills.length} visible={filteredBills.length}
         query={rangeQuery} onQueryChange={setRangeQuery} searchLabel="purchase bills"
-        actions={<Button variant="contained" startIcon={<Add />} onClick={() => { setError(''); setBillDialog(true); }}>New bill</Button>} />}
+        actions={<Button variant="contained" startIcon={<DescriptionOutlined />} onClick={() => { setError(''); setBillDialog(true); }}>New bill</Button>} />}
       <Paper className="dashboard-panel purchases-table-panel" elevation={0}
         role="tabpanel" id="purchases-tabpanel" aria-labelledby={`purchases-tab-${page}`} tabIndex={0}>
         {page === 'suppliers' ? (
@@ -505,7 +505,7 @@ export function PurchasesWorkspace({
                     <TableCell>{order.orderedOn}</TableCell><TableCell>{order.expectedOn}</TableCell>
                     <TableCell>{order.billNumber ? `Billed · ${order.billNumber}` : order.status}</TableCell>
                     <TableCell align="right">{formatMoney(order.total)}</TableCell>
-                    <TableCell align="right">{order.status === 'OPEN' && <Button size="small" onClick={() => {
+                    <TableCell align="right">{order.status === 'OPEN' && <Button size="small" startIcon={<DescriptionOutlined />} onClick={() => {
                       setBillForm((current) => ({ ...current, supplierId: order.supplierId, purchaseOrderId: order.id }));
                       setPage('bills');
                       setBillDialog(true);
@@ -563,7 +563,7 @@ export function PurchasesWorkspace({
                         setPaymentForm((current) => ({ ...current, amount: bill.balanceDue.toFixed(2) }));
                         setPaymentBill(bill);
                       }}>Pay</Button>}
-                      {bill.balanceDue > 0 && <Button size="small" onClick={() => {
+                      {bill.balanceDue > 0 && <Button size="small" startIcon={<Inventory2Outlined />} onClick={() => {
                         setReturnForm((current) => ({ ...current, amount: bill.balanceDue.toFixed(2) }));
                         setReturnBill(bill);
                       }}>Return</Button>}
@@ -586,7 +586,7 @@ export function PurchasesWorkspace({
           <Inventory2Outlined />
           <Typography variant="subtitle1" sx={{ fontWeight: 650 }}>Add a supplier to start</Typography>
           <Typography color="text.secondary" variant="body2">Supplier bills post to Accounts Payable and your expense accounts.</Typography>
-          <Button onClick={() => setSupplierDialog(true)}>Add supplier</Button>
+          <Button startIcon={<PersonAddAlt1Outlined />} onClick={() => setSupplierDialog(true)}>Add supplier</Button>
         </Paper>
       )}
       <Dialog open={supplierDialog} onClose={() => setSupplierDialog(false)} fullWidth maxWidth="sm">
@@ -598,7 +598,7 @@ export function PurchasesWorkspace({
             <TextField label="Phone" value={supplierForm.phone} onChange={(event) => setSupplierForm({ ...supplierForm, phone: event.target.value })} />
             <TextField label="Billing address" multiline minRows={2} value={supplierForm.billingAddress} onChange={(event) => setSupplierForm({ ...supplierForm, billingAddress: event.target.value })} />
           </DialogContent>
-          <DialogActions><Button onClick={() => setSupplierDialog(false)}>Cancel</Button><Button type="submit" variant="contained" disabled={saving}>{saving ? 'Saving…' : 'Add supplier'}</Button></DialogActions>
+          <DialogActions><Button onClick={() => setSupplierDialog(false)}>Cancel</Button><Button type="submit" variant="contained" startIcon={<PersonAddAlt1Outlined />} disabled={saving}>{saving ? 'Saving…' : 'Add supplier'}</Button></DialogActions>
         </Box>
       </Dialog>
       <Dialog open={orderDialog} onClose={() => setOrderDialog(false)} fullWidth maxWidth="sm">
@@ -622,7 +622,7 @@ export function PurchasesWorkspace({
             </Box>
             <TextField label="Notes" multiline minRows={2} value={orderForm.notes} onChange={(event) => setOrderForm({ ...orderForm, notes: event.target.value })} />
           </DialogContent>
-          <DialogActions><Button onClick={() => setOrderDialog(false)}>Cancel</Button><Button type="submit" variant="contained" disabled={saving || !suppliers.some((supplier) => supplier.active) || !expenseAccounts.length}>{saving ? 'Saving…' : 'Create order'}</Button></DialogActions>
+          <DialogActions><Button onClick={() => setOrderDialog(false)}>Cancel</Button><Button type="submit" variant="contained" startIcon={<ShoppingCartOutlined />} disabled={saving || !suppliers.some((supplier) => supplier.active) || !expenseAccounts.length}>{saving ? 'Saving…' : 'Create order'}</Button></DialogActions>
         </Box>
       </Dialog>
       <Dialog open={billDialog} onClose={() => setBillDialog(false)} fullWidth maxWidth="sm">
@@ -676,7 +676,7 @@ export function PurchasesWorkspace({
             </Box>
             <TextField label="Notes" multiline minRows={2} value={billForm.notes} onChange={(event) => setBillForm({ ...billForm, notes: event.target.value })} />
           </DialogContent>
-          <DialogActions><Button onClick={() => setBillDialog(false)}>Cancel</Button><Button type="submit" variant="contained" disabled={saving || !suppliers.some((supplier) => supplier.active) || (!expenseAccounts.length && !billForm.inventoryItemId) || (Boolean(billForm.inventoryItemId) && !warehouses.length)}>{saving ? 'Posting…' : 'Post bill'}</Button></DialogActions>
+          <DialogActions><Button onClick={() => setBillDialog(false)}>Cancel</Button><Button type="submit" variant="contained" startIcon={<DescriptionOutlined />} disabled={saving || !suppliers.some((supplier) => supplier.active) || (!expenseAccounts.length && !billForm.inventoryItemId) || (Boolean(billForm.inventoryItemId) && !warehouses.length)}>{saving ? 'Posting…' : 'Post bill'}</Button></DialogActions>
         </Box>
       </Dialog>
       <Dialog open={Boolean(paymentBill)} onClose={() => setPaymentBill(null)} fullWidth maxWidth="xs">
@@ -689,7 +689,7 @@ export function PurchasesWorkspace({
             <TextField required type="date" label="Payment date" slotProps={{ inputLabel: { shrink: true } }} value={paymentForm.paidOn} onChange={(event) => setPaymentForm({ ...paymentForm, paidOn: event.target.value })} />
             <TextField required type="number" label={`Amount (${currencyCode})`} slotProps={{ htmlInput: { min: '0.01', step: '0.01', max: paymentBill?.balanceDue } }} value={paymentForm.amount} onChange={(event) => setPaymentForm({ ...paymentForm, amount: event.target.value })} />
           </DialogContent>
-          <DialogActions><Button onClick={() => setPaymentBill(null)}>Cancel</Button><Button type="submit" variant="contained" disabled={saving || !cashAccounts.length}>{saving ? 'Recording…' : 'Record payment'}</Button></DialogActions>
+          <DialogActions><Button onClick={() => setPaymentBill(null)}>Cancel</Button><Button type="submit" variant="contained" startIcon={<PaymentsOutlined />} disabled={saving || !cashAccounts.length}>{saving ? 'Recording…' : 'Record payment'}</Button></DialogActions>
         </Box>
       </Dialog>
       <Dialog open={Boolean(returnBill)} onClose={() => setReturnBill(null)} fullWidth maxWidth="xs">
@@ -713,7 +713,7 @@ export function PurchasesWorkspace({
               <TextField required type="number" label="Quantity to return" slotProps={{ htmlInput: { min: '0.0001', step: '0.0001' } }} value={returnForm.quantity} onChange={(event) => setReturnForm({ ...returnForm, quantity: event.target.value })} />
             </>}
           </DialogContent>
-          <DialogActions><Button onClick={() => setReturnBill(null)}>Cancel</Button><Button type="submit" variant="contained" disabled={saving || (Boolean(returnForm.inventoryItemId) && (!returnForm.warehouseId || !returnForm.quantity))}>{saving ? 'Posting…' : 'Post return'}</Button></DialogActions>
+          <DialogActions><Button onClick={() => setReturnBill(null)}>Cancel</Button><Button type="submit" variant="contained" startIcon={<Inventory2Outlined />} disabled={saving || (Boolean(returnForm.inventoryItemId) && (!returnForm.warehouseId || !returnForm.quantity))}>{saving ? 'Posting…' : 'Post return'}</Button></DialogActions>
         </Box>
       </Dialog>
     </Box>

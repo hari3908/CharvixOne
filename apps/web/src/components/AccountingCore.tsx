@@ -1,10 +1,13 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Add,
+  AccountBalanceWalletOutlined,
+  AssessmentOutlined,
   ArrowBack,
   CheckCircleOutlined,
   PostAdd,
   UndoOutlined,
+  VisibilityOutlined,
 } from '@mui/icons-material';
 import {
   Alert,
@@ -333,7 +336,7 @@ export function AccountingCore({
           onChange={setAccountQuery}
           total={accounts.length}
           visible={filteredAccounts.length}
-          actions={<Button variant="contained" startIcon={<Add />} onClick={() => setAccountDialogOpen(true)}>Add account</Button>}
+          actions={<Button variant="contained" startIcon={<AccountBalanceWalletOutlined />} onClick={() => setAccountDialogOpen(true)}>Add account</Button>}
         />
       )}
       {section === 'accounts' && (
@@ -349,7 +352,7 @@ export function AccountingCore({
                     <TableCell>{account.accountType}</TableCell>
                     <TableCell>{account.normalBalance.toLowerCase()}</TableCell>
                     <TableCell>{account.active ? 'Active' : 'Inactive'}</TableCell>
-                    <TableCell align="right"><Button size="small" onClick={() => onOpenLedger(account.id)}>View</Button></TableCell>
+                    <TableCell align="right"><Button size="small" startIcon={<VisibilityOutlined />} onClick={() => onOpenLedger(account.id)}>View</Button></TableCell>
                   </TableRow>
                 ))}
                 {!filteredAccounts.length && <TableRow><TableCell colSpan={6}>{accounts.length ? 'No accounts match your search.' : 'No accounts have been set up yet.'}</TableCell></TableRow>}
@@ -639,7 +642,7 @@ function PeriodClosePanel({
             Closing posts a balanced year-end transfer of revenue and expenses to retained earnings, marks this financial year closed, and creates the next financial year. This action cannot be undone.
           </Typography>
         </Box>
-        <Button variant="contained" disabled={!canClose || closing} onClick={onOpenDialog}>
+        <Button variant="contained" startIcon={<AssessmentOutlined />} disabled={!canClose || closing} onClick={onOpenDialog}>
           {closing ? 'Closing…' : canClose ? 'Close financial year' : 'Available after year end'}
         </Button>
       </Paper>
@@ -652,7 +655,7 @@ function PeriodClosePanel({
         </DialogContent>
         <DialogActions>
           <Button onClick={onCloseDialog} disabled={closing}>Cancel</Button>
-          <Button variant="contained" onClick={() => void closeYear()} disabled={closing}>
+          <Button variant="contained" startIcon={<CheckCircleOutlined />} onClick={() => void closeYear()} disabled={closing}>
             {closing ? <CircularProgress size={18} /> : 'Close and roll forward'}
           </Button>
         </DialogActions>
@@ -711,7 +714,7 @@ function ReverseJournalDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="submit" variant="contained" disabled={saving}>{saving ? 'Posting…' : 'Post reversal'}</Button>
+          <Button type="submit" variant="contained" startIcon={<UndoOutlined />} disabled={saving}>{saving ? 'Posting…' : 'Post reversal'}</Button>
         </DialogActions>
       </form>
     </Dialog>
@@ -889,7 +892,7 @@ function AccountDialog({
           </TextField>
           {error && <Alert severity="error">{error}</Alert>}
         </DialogContent>
-        <DialogActions><Button onClick={onClose}>Cancel</Button><Button type="submit" variant="contained" disabled={saving}>{saving ? 'Saving…' : 'Add account'}</Button></DialogActions>
+        <DialogActions><Button onClick={onClose}>Cancel</Button><Button type="submit" variant="contained" startIcon={<AccountBalanceWalletOutlined />} disabled={saving}>{saving ? 'Saving…' : 'Add account'}</Button></DialogActions>
       </form>
     </Dialog>
   );
@@ -1043,7 +1046,7 @@ function JournalDialog({
           </Box>
           {error && <Alert severity="error">{error}</Alert>}
         </DialogContent>
-        <DialogActions><Button onClick={close}>Cancel</Button><Button type="submit" variant="contained" disabled={saving || !balanced}>{saving ? 'Posting…' : 'Post journal'}</Button></DialogActions>
+        <DialogActions><Button onClick={close}>Cancel</Button><Button type="submit" variant="contained" startIcon={<PostAdd />} disabled={saving || !balanced}>{saving ? 'Posting…' : 'Post journal'}</Button></DialogActions>
       </form>
     </Dialog>
   );

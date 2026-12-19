@@ -1,5 +1,22 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Add, AccountBalanceWalletOutlined, SavingsOutlined, TrendingDownOutlined, TrendingUpOutlined } from '@mui/icons-material';
+import {
+  AccountBalanceOutlined,
+  AccountBalanceWalletOutlined,
+  AddCardOutlined,
+  AssessmentOutlined,
+  ArrowForward,
+  CheckCircleOutlined,
+  CloseOutlined,
+  EventAvailableOutlined,
+  EventRepeatOutlined,
+  FileDownloadOutlined,
+  FileUploadOutlined,
+  NotificationsActiveOutlined,
+  ReceiptLongOutlined,
+  SavingsOutlined,
+  TrendingDownOutlined,
+  TrendingUpOutlined,
+} from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -9,6 +26,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControl,
   MenuItem,
   Paper,
   Stack,
@@ -22,6 +40,7 @@ import {
   Tab,
   Tabs,
   TextField,
+  Select,
   Typography,
 } from '@mui/material';
 import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
@@ -104,16 +123,22 @@ export function PersonalFinanceWorkspace() {
   const [accountName, setAccountName] = useState('');
   const [accountType, setAccountType] = useState<'ASSET' | 'LIABILITY'>('ASSET');
   const [openingBalance, setOpeningBalance] = useState('0');
+  const [accountDialogOpen, setAccountDialogOpen] = useState(false);
   const [accountId, setAccountId] = useState('');
   const [date, setDate] = useState(localDate());
   const [direction, setDirection] = useState<'INCOME' | 'EXPENSE'>('EXPENSE');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
+  const [transactionDialogOpen, setTransactionDialogOpen] = useState(false);
   const [budgetMonth, setBudgetMonth] = useState(`${localDate().slice(0, 7)}-01`);
   const [budgetCategory, setBudgetCategory] = useState('');
   const [budgetLimit, setBudgetLimit] = useState('');
   const [budgetDialogOpen, setBudgetDialogOpen] = useState(false);
+  const [cardDialogOpen, setCardDialogOpen] = useState(false);
+  const [loanDialogOpen, setLoanDialogOpen] = useState(false);
+  const [recurringDialogOpen, setRecurringDialogOpen] = useState(false);
+  const [reminderDialogOpen, setReminderDialogOpen] = useState(false);
   const [goalName, setGoalName] = useState('');
   const [goalTarget, setGoalTarget] = useState('');
   const [goalDueDate, setGoalDueDate] = useState('');
@@ -254,27 +279,32 @@ export function PersonalFinanceWorkspace() {
     return saved;
   }
 
-  function createAccount(event: FormEvent<HTMLFormElement>) {
+  async function createAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void submit(() => request('/v1/personal/accounts', {
+    const saved = await submit(() => request('/v1/personal/accounts', {
       method: 'POST',
       body: JSON.stringify({ name: accountName.trim(), accountType, openingBalance: Number(openingBalance) }),
     }), 'Personal account added.');
+    if (!saved) return;
     setAccountName('');
+    setOpeningBalance('0');
+    setAccountDialogOpen(false);
   }
 
-  function createTransaction(event: FormEvent<HTMLFormElement>) {
+  async function createTransaction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void submit(() => request('/v1/personal/transactions', {
+    const saved = await submit(() => request('/v1/personal/transactions', {
       method: 'POST',
       body: JSON.stringify({
         accountId, transactionDate: date, direction, amount: Number(amount),
         category: category.trim(), description: description.trim(),
       }),
     }), 'Transaction recorded.');
+    if (!saved) return;
     setAmount('');
     setCategory('');
     setDescription('');
+    setTransactionDialogOpen(false);
   }
 
   async function createBudget(event: FormEvent<HTMLFormElement>) {
@@ -305,9 +335,9 @@ export function PersonalFinanceWorkspace() {
     setGoalDialogOpen(false);
   }
 
-  function createRecurringTransaction(event: FormEvent<HTMLFormElement>) {
+  async function createRecurringTransaction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void submit(() => request('/v1/personal/recurring-transactions', {
+    const saved = await submit(() => request('/v1/personal/recurring-transactions', {
       method: 'POST',
       body: JSON.stringify({
         accountId, startDate: recurringDate, direction: recurringDirection,
@@ -315,23 +345,27 @@ export function PersonalFinanceWorkspace() {
         description: recurringDescription.trim(), intervalMonths: Number(recurringInterval),
       }),
     }), 'Recurring transaction scheduled.');
+    if (!saved) return;
     setRecurringAmount('');
     setRecurringCategory('');
     setRecurringDescription('');
+    setRecurringDialogOpen(false);
   }
 
-  function createReminder(event: FormEvent<HTMLFormElement>) {
+  async function createReminder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void submit(() => request('/v1/personal/reminders', {
+    const saved = await submit(() => request('/v1/personal/reminders', {
       method: 'POST',
       body: JSON.stringify({ title: reminderTitle.trim(), dueDate: reminderDate }),
     }), 'Reminder created.');
+    if (!saved) return;
     setReminderTitle('');
+    setReminderDialogOpen(false);
   }
 
-  function createCard(event: FormEvent<HTMLFormElement>) {
+  async function createCard(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void submit(() => request('/v1/personal/cards', {
+    const saved = await submit(() => request('/v1/personal/cards', {
       method: 'POST',
       body: JSON.stringify({
         displayName: cardName.trim(), issuer: cardIssuer.trim(), lastFour: cardLastFour,
@@ -339,15 +373,17 @@ export function PersonalFinanceWorkspace() {
         paymentDueDay: Number(cardDueDay),
       }),
     }), 'Credit card added. Record card charges as expenses and repayments as income on its liability account.');
+    if (!saved) return;
     setCardName('');
     setCardIssuer('');
     setCardLastFour('');
     setCardLimit('');
+    setCardDialogOpen(false);
   }
 
-  function createLoan(event: FormEvent<HTMLFormElement>) {
+  async function createLoan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void submit(() => request('/v1/personal/loans', {
+    const saved = await submit(() => request('/v1/personal/loans', {
       method: 'POST',
       body: JSON.stringify({
         name: loanName.trim(), lender: loanLender.trim(), principal: Number(loanPrincipal),
@@ -355,10 +391,12 @@ export function PersonalFinanceWorkspace() {
         firstPaymentDate: loanFirstPaymentDate, proceedsAccountId: loanProceedsAccountId,
       }),
     }), 'Loan added with a monthly EMI schedule. Record each due EMI manually.');
+    if (!saved) return;
     setLoanName('');
     setLoanLender('');
     setLoanPrincipal('');
     setLoanAnnualRate('');
+    setLoanDialogOpen(false);
   }
 
   function recordLoanPayment(loan: PersonalLoan) {
@@ -415,24 +453,36 @@ export function PersonalFinanceWorkspace() {
           <Typography component="h1" variant="h4">Personal finances</Typography>
           <Typography color="text.secondary">Your personal accounts and budgets are separate from company books.</Typography>
         </Box>
-        <TextField select size="small" label="Currency" value={currencyCode} onChange={(event) => {
-          const next = event.target.value;
-          void submit(() => request('/v1/personal/settings', {
-            method: 'PUT', body: JSON.stringify({ currencyCode: next }),
-          }), 'Personal currency updated.');
-        }}>
-          {['USD', 'INR', 'EUR', 'GBP', 'CAD', 'AUD'].map((code) => <MenuItem key={code} value={code}>{code}</MenuItem>)}
-        </TextField>
       </Box>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
-      <Tabs value={activeTab} onChange={(_, value: number) => setActiveTab(value)} variant="scrollable" scrollButtons="auto" aria-label="Personal finance sections" className="personal-finance-tabs">
-        <Tab label="Dashboard" />
-        <Tab label="Accounts & loans" />
-        <Tab label="Transactions" />
-        <Tab label="Budgets & goals" />
-        <Tab label="Schedules & reminders" />
-      </Tabs>
+      <Box className="workspace-module-toolbar personal-finance-module-toolbar">
+        <Box className="workspace-module-tabs">
+          <Tabs value={activeTab} onChange={(_, value: number) => setActiveTab(value)} variant="scrollable" scrollButtons="auto" aria-label="Personal finance sections" className="personal-finance-tabs">
+            <Tab icon={<AccountBalanceWalletOutlined />} iconPosition="start" label="Dashboard" />
+            <Tab icon={<AccountBalanceOutlined />} iconPosition="start" label="Accounts & loans" />
+            <Tab icon={<ReceiptLongOutlined />} iconPosition="start" label="Transactions" />
+            <Tab icon={<SavingsOutlined />} iconPosition="start" label="Budgets & goals" />
+            <Tab icon={<EventRepeatOutlined />} iconPosition="start" label="Schedules & reminders" />
+          </Tabs>
+        </Box>
+        <Box className="personal-currency-control">
+          <Typography variant="caption">Currency</Typography>
+          <FormControl size="small" className="personal-currency-select">
+            <Select
+              value={currencyCode}
+              onChange={(event) => {
+                const next = event.target.value;
+                void submit(() => request('/v1/personal/settings', {
+                  method: 'PUT', body: JSON.stringify({ currencyCode: next }),
+                }), 'Personal currency updated.');
+              }}
+            >
+              {['USD', 'INR', 'EUR', 'GBP', 'CAD', 'AUD'].map((code) => <MenuItem key={code} value={code}>{code}</MenuItem>)}
+            </Select>
+          </FormControl>
+        </Box>
+      </Box>
       <Box className="personal-finance-tab-content">
         {activeTab === 0 && (
           <>
@@ -454,7 +504,7 @@ export function PersonalFinanceWorkspace() {
                   ))}
                   {!accounts.length && <Typography color="text.secondary">Add an account to begin tracking balances.</Typography>}
                 </Stack>
-                {accounts.length > 5 && <Button size="small" onClick={() => setActiveTab(1)}>View all accounts</Button>}
+                {accounts.length > 5 && <Button size="small" startIcon={<ArrowForward />} onClick={() => setActiveTab(1)}>View all accounts</Button>}
               </Paper>
               <Paper className="personal-finance-panel" elevation={0}>
                 <Typography variant="subtitle1">Recent transactions</Typography>
@@ -469,7 +519,7 @@ export function PersonalFinanceWorkspace() {
                   ))}
                   {!transactions.length && <Typography color="text.secondary">Your recorded transactions will appear here.</Typography>}
                 </Stack>
-                {transactions.length > 5 && <Button size="small" onClick={() => setActiveTab(2)}>View all transactions</Button>}
+                {transactions.length > 5 && <Button size="small" startIcon={<ArrowForward />} onClick={() => setActiveTab(2)}>View all transactions</Button>}
               </Paper>
             </Box>
           </>
@@ -486,7 +536,10 @@ export function PersonalFinanceWorkspace() {
             />
             <Box className="personal-finance-grid">
               <Paper className="personal-finance-panel" elevation={0}>
-                <Typography variant="subtitle1">Accounts</Typography>
+                <Box className="personal-panel-heading">
+                  <Typography variant="subtitle1">Accounts</Typography>
+                  <Button variant="contained" size="small" startIcon={<AccountBalanceWalletOutlined />} onClick={() => setAccountDialogOpen(true)}>Add account</Button>
+                </Box>
                 <Stack className="personal-account-list">
                   {filteredPersonalAccounts.map((account) => (
                     <Box className="personal-account-row" key={account.id}>
@@ -496,17 +549,12 @@ export function PersonalFinanceWorkspace() {
                   ))}
                   {!filteredPersonalAccounts.length && <Typography color="text.secondary">{accounts.length ? 'No accounts match your search.' : 'Add an account to begin tracking balances.'}</Typography>}
                 </Stack>
-                <Box component="form" className="personal-form" onSubmit={createAccount}>
-                  <TextField label="Account name" value={accountName} onChange={(event) => setAccountName(event.target.value)} required size="small" />
-                  <TextField select label="Type" value={accountType} onChange={(event) => setAccountType(event.target.value as 'ASSET' | 'LIABILITY')} size="small">
-                    <MenuItem value="ASSET">Asset</MenuItem><MenuItem value="LIABILITY">Liability</MenuItem>
-                  </TextField>
-                  <TextField label="Opening balance" type="number" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} slotProps={{ htmlInput: { min: 0, step: '0.01' } }} size="small" />
-                  <Button type="submit" variant="outlined" disabled={saving} startIcon={<Add />}>Add account</Button>
-                </Box>
               </Paper>
               <Paper className="personal-finance-panel" elevation={0}>
-                <Typography variant="subtitle1">Credit cards</Typography>
+                <Box className="personal-panel-heading">
+                  <Typography variant="subtitle1">Credit cards</Typography>
+                  <Button variant="contained" size="small" startIcon={<AddCardOutlined />} onClick={() => setCardDialogOpen(true)}>Add card</Button>
+                </Box>
                 <Stack className="personal-account-list">
                   {filteredCards.map((card) => (
                     <Box className="personal-account-row" key={card.id}>
@@ -518,34 +566,16 @@ export function PersonalFinanceWorkspace() {
                   ))}
                   {!filteredCards.length && <Typography color="text.secondary">{cards.length ? 'No cards match your search.' : 'Add a card using only its last four digits; never enter a full card number.'}</Typography>}
                 </Stack>
-                <Box component="form" className="personal-form" onSubmit={createCard}>
-                  <TextField label="Card name" value={cardName} onChange={(event) => setCardName(event.target.value)} required size="small" />
-                  <TextField label="Issuer" value={cardIssuer} onChange={(event) => setCardIssuer(event.target.value)} required size="small" />
-                  <TextField label="Last four digits" value={cardLastFour} onChange={(event) => setCardLastFour(event.target.value.replace(/\D/g, '').slice(0, 4))} required size="small" slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4, pattern: '\\d{4}' } }} />
-                  <TextField label="Credit limit" type="number" value={cardLimit} onChange={(event) => setCardLimit(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
-                  <TextField label="Statement day (1–28)" type="number" value={cardStatementDay} onChange={(event) => setCardStatementDay(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 1, max: 28 } }} />
-                  <TextField label="Payment due day (1–28)" type="number" value={cardDueDay} onChange={(event) => setCardDueDay(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 1, max: 28 } }} />
-                  <Button type="submit" variant="outlined" disabled={saving}>Add credit card</Button>
-                </Box>
               </Paper>
             </Box>
             <Paper className="personal-finance-panel" elevation={0}>
-              <Typography variant="subtitle1">Loans and EMI schedule</Typography>
+              <Box className="personal-panel-heading">
+                <Typography variant="subtitle1">Loans and EMI schedule</Typography>
+                <Button variant="contained" size="small" startIcon={<AccountBalanceOutlined />} onClick={() => setLoanDialogOpen(true)}>Add loan</Button>
+              </Box>
               <Typography color="text.secondary" variant="body2">
                 EMIs use a reducing-balance monthly rate. Recording a due payment debits the selected asset account and reduces loan principal; payments are never posted automatically.
               </Typography>
-              <Box component="form" className="personal-form" onSubmit={createLoan}>
-                <TextField label="Loan name" value={loanName} onChange={(event) => setLoanName(event.target.value)} required size="small" />
-                <TextField label="Lender" value={loanLender} onChange={(event) => setLoanLender(event.target.value)} required size="small" />
-                <TextField label="Principal" type="number" value={loanPrincipal} onChange={(event) => setLoanPrincipal(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
-                <TextField label="Annual interest rate (%)" type="number" value={loanAnnualRate} onChange={(event) => setLoanAnnualRate(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 0, max: 100, step: '0.01' } }} />
-                <TextField label="Term (months)" type="number" value={loanTermMonths} onChange={(event) => setLoanTermMonths(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 1, max: 600, step: 1 } }} />
-                <TextField label="First EMI due" type="date" value={loanFirstPaymentDate} onChange={(event) => setLoanFirstPaymentDate(event.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
-                <TextField select label="Deposit proceeds into" value={loanProceedsAccountId} onChange={(event) => setLoanProceedsAccountId(event.target.value)} required size="small">
-                  {accounts.filter((account) => account.accountType === 'ASSET').map((account) => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}
-                </TextField>
-                <Button type="submit" variant="outlined" disabled={saving || !accounts.some((account) => account.accountType === 'ASSET')}>Add loan</Button>
-              </Box>
               {loans.length > 0 && <Box sx={{ mt: 2, maxWidth: 320 }}>
                 <TextField select label="Pay EMI from" value={loanPaymentAccountId} onChange={(event) => setLoanPaymentAccountId(event.target.value)} size="small" fullWidth>
                   {accounts.filter((account) => account.accountType === 'ASSET').map((account) => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}
@@ -559,7 +589,7 @@ export function PersonalFinanceWorkspace() {
                       <span>{loan.closed ? 'Paid off' : `EMI ${formatMoney.format(loan.monthlyPayment)} · due ${loan.nextPaymentDate} · ${loan.paymentsMade} paid`}</span>
                       {loan.interestPaid > 0 && <span>{formatMoney.format(loan.interestPaid)} interest paid to date</span>}
                     </Box>
-                    {!loan.closed && <Button size="small" disabled={saving || !loanPaymentAccountId || !loan.nextPaymentDate || loan.nextPaymentDate > localDate()} onClick={() => recordLoanPayment(loan)}>Record due EMI</Button>}
+                    {!loan.closed && <Button size="small" startIcon={<EventAvailableOutlined />} disabled={saving || !loanPaymentAccountId || !loan.nextPaymentDate || loan.nextPaymentDate > localDate()} onClick={() => recordLoanPayment(loan)}>Record due EMI</Button>}
                   </Box>
                 ))}
                 {!filteredLoans.length && <Typography color="text.secondary">{loans.length ? 'No loans match your search.' : 'Track a personal loan and record its EMIs when due.'}</Typography>}
@@ -571,23 +601,19 @@ export function PersonalFinanceWorkspace() {
         {activeTab === 2 && (
           <>
             <Paper className="personal-finance-panel" elevation={0}>
-              <Typography variant="subtitle1">Record income or expense</Typography>
-              <Box component="form" className="personal-form" onSubmit={createTransaction}>
-                <TextField select label="Account" value={accountId} onChange={(event) => setAccountId(event.target.value)} required size="small">
-                  {accounts.map((account) => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}
-                </TextField>
-                <TextField select label="Type" value={direction} onChange={(event) => setDirection(event.target.value as 'INCOME' | 'EXPENSE')} size="small">
-                  <MenuItem value="EXPENSE">Expense</MenuItem><MenuItem value="INCOME">Income</MenuItem>
-                </TextField>
-                <TextField label="Date" type="date" value={date} onChange={(event) => setDate(event.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
-                <TextField label="Amount" type="number" value={amount} onChange={(event) => setAmount(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
-                <TextField label="Category" value={category} onChange={(event) => setCategory(event.target.value)} required size="small" />
-                <TextField label="Description" value={description} onChange={(event) => setDescription(event.target.value)} required size="small" />
-                <Button type="submit" variant="contained" disabled={saving || !accounts.length}>Record transaction</Button>
+              <Box className="personal-panel-heading">
+                <Typography variant="subtitle1">Transactions</Typography>
+                <Stack direction="row" className="personal-heading-actions">
+                  <Button variant="contained" size="small" startIcon={<ReceiptLongOutlined />} onClick={() => setTransactionDialogOpen(true)} disabled={!accounts.length}>
+                    Record income or expense
+                  </Button>
+                  <Button component="a" href="/v1/personal/transactions/export" variant="outlined" size="small" startIcon={<FileDownloadOutlined />}>Export CSV</Button>
+                  <Button component="label" variant="contained" size="small" startIcon={<FileUploadOutlined />} disabled={saving}>
+                    Import CSV
+                    <input hidden type="file" accept=".csv,text/csv" onChange={(event) => void importTransactionsCsv(event)} />
+                  </Button>
+                </Stack>
               </Box>
-            </Paper>
-            <Paper className="personal-finance-panel" elevation={0}>
-              <Typography variant="subtitle1">Transactions</Typography>
               <DateRangeFilter
                 label="Personal transactions"
                 from={transactionFrom}
@@ -599,15 +625,6 @@ export function PersonalFinanceWorkspace() {
                 query={transactionQuery}
                 onQueryChange={(value) => { setTransactionQuery(value); setTransactionPage(0); }}
                 searchLabel="transactions"
-                actions={
-                  <Stack direction="row" spacing={1} className="personal-filter-actions">
-                    <Button component="a" href="/v1/personal/transactions/export" variant="outlined" size="small">Export CSV</Button>
-                    <Button component="label" variant="contained" size="small" disabled={saving}>
-                      Import CSV
-                      <input hidden type="file" accept=".csv,text/csv" onChange={(event) => void importTransactionsCsv(event)} />
-                    </Button>
-                  </Stack>
-                }
               />
               <Typography className="personal-import-note" variant="caption" color="text.secondary">
                 CSV imports require account_id, transaction_date, direction, amount, category, and description columns. Re-importing the same file will not create duplicates.
@@ -646,7 +663,7 @@ export function PersonalFinanceWorkspace() {
                 query={budgetQuery}
                 onQueryChange={(value) => { setBudgetQuery(value); setBudgetPage(0); }}
                 searchLabel="monthly budgets"
-                actions={<Button size="small" variant="contained" startIcon={<Add />} onClick={() => setBudgetDialogOpen(true)}>Add budget</Button>}
+                actions={<Button size="small" variant="contained" startIcon={<AssessmentOutlined />} onClick={() => setBudgetDialogOpen(true)}>Add budget</Button>}
               />
               <TableContainer><Table size="small" aria-label="Monthly budgets">
                 <TableHead><TableRow><TableCell>Month</TableCell><TableCell>Category</TableCell><TableCell align="right">Limit</TableCell><TableCell align="right">Spent</TableCell><TableCell align="right">Remaining</TableCell></TableRow></TableHead>
@@ -673,7 +690,7 @@ export function PersonalFinanceWorkspace() {
                 onChange={setGoalsQuery}
                 total={goals.length}
                 visible={filteredGoals.length}
-                actions={<Button variant="contained" startIcon={<Add />} onClick={() => setGoalDialogOpen(true)}>Create goal</Button>}
+                actions={<Button variant="contained" startIcon={<SavingsOutlined />} onClick={() => setGoalDialogOpen(true)}>Create goal</Button>}
               />
               <Stack className="personal-account-list">
                 {filteredGoals.map((goal) => (
@@ -691,20 +708,9 @@ export function PersonalFinanceWorkspace() {
         {activeTab === 4 && (
           <Box className="personal-finance-grid">
             <Paper className="personal-finance-panel" elevation={0}>
-              <Typography variant="subtitle1">Recurring transactions</Typography>
-              <Box component="form" className="personal-form" onSubmit={createRecurringTransaction}>
-                <TextField select label="Account" value={accountId} onChange={(event) => setAccountId(event.target.value)} required size="small">
-                  {accounts.map((account) => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}
-                </TextField>
-                <TextField select label="Type" value={recurringDirection} onChange={(event) => setRecurringDirection(event.target.value as 'INCOME' | 'EXPENSE')} size="small">
-                  <MenuItem value="EXPENSE">Expense</MenuItem><MenuItem value="INCOME">Income</MenuItem>
-                </TextField>
-                <TextField label="First due date" type="date" value={recurringDate} onChange={(event) => setRecurringDate(event.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
-                <TextField label="Amount" type="number" value={recurringAmount} onChange={(event) => setRecurringAmount(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
-                <TextField label="Category" value={recurringCategory} onChange={(event) => setRecurringCategory(event.target.value)} required size="small" />
-                <TextField label="Description" value={recurringDescription} onChange={(event) => setRecurringDescription(event.target.value)} required size="small" />
-                <TextField label="Repeat every (months)" type="number" value={recurringInterval} onChange={(event) => setRecurringInterval(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 1, max: 120, step: 1 } }} />
-                <Button type="submit" variant="outlined" disabled={saving || !accounts.length}>Schedule transaction</Button>
+              <Box className="personal-panel-heading">
+                <Typography variant="subtitle1">Recurring transactions</Typography>
+                <Button variant="contained" size="small" startIcon={<EventRepeatOutlined />} onClick={() => setRecurringDialogOpen(true)} disabled={!accounts.length}>Add schedule</Button>
               </Box>
               <SearchFilter
                 label="Recurring transactions"
@@ -719,7 +725,7 @@ export function PersonalFinanceWorkspace() {
                     <Box><strong>{row.description}</strong><span>{row.nextRunDate} · every {row.intervalMonths} month(s) · {row.accountName}</span></Box>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                       <strong>{formatMoney.format(row.amount)}</strong>
-                      <Button size="small" disabled={saving || !row.active || row.nextRunDate > localDate()} onClick={() => {
+                      <Button size="small" startIcon={<EventAvailableOutlined />} disabled={saving || !row.active || row.nextRunDate > localDate()} onClick={() => {
                         void submit(() => request(`/v1/personal/recurring-transactions/${row.id}/record`, { method: 'POST' }), 'Due transaction recorded.');
                       }}>Record due</Button>
                     </Stack>
@@ -729,11 +735,9 @@ export function PersonalFinanceWorkspace() {
               </Stack>
             </Paper>
             <Paper className="personal-finance-panel" elevation={0}>
-              <Typography variant="subtitle1">Reminders</Typography>
-              <Box component="form" className="personal-form" onSubmit={createReminder}>
-                <TextField label="Reminder" value={reminderTitle} onChange={(event) => setReminderTitle(event.target.value)} required size="small" />
-                <TextField label="Due date" type="date" value={reminderDate} onChange={(event) => setReminderDate(event.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
-                <Button type="submit" variant="outlined" disabled={saving}>Add reminder</Button>
+              <Box className="personal-panel-heading">
+                <Typography variant="subtitle1">Reminders</Typography>
+                <Button variant="contained" size="small" startIcon={<NotificationsActiveOutlined />} onClick={() => setReminderDialogOpen(true)}>Add reminder</Button>
               </Box>
               <SearchFilter
                 label="Reminders"
@@ -746,7 +750,7 @@ export function PersonalFinanceWorkspace() {
                 {filteredReminders.map((reminder) => (
                   <Box className="personal-account-row" key={reminder.id}>
                     <Box><strong>{reminder.title}</strong><span>{reminder.dueDate}{reminder.dueDate < localDate() && !reminder.completed ? ' · overdue' : ''}</span></Box>
-                    {!reminder.completed && <Button size="small" disabled={saving} onClick={() => {
+                    {!reminder.completed && <Button size="small" startIcon={<CheckCircleOutlined />} disabled={saving} onClick={() => {
                       void submit(() => request(`/v1/personal/reminders/${reminder.id}/complete`, { method: 'PUT' }), 'Reminder completed.');
                     }}>Complete</Button>}
                     {reminder.completed && <Typography color="text.secondary" variant="body2">Done</Typography>}
@@ -758,6 +762,129 @@ export function PersonalFinanceWorkspace() {
           </Box>
         )}
       </Box>
+      <Dialog open={accountDialogOpen} onClose={() => { if (!saving) setAccountDialogOpen(false); }} fullWidth maxWidth="xs" aria-labelledby="personal-account-dialog-title">
+        <Box component="form" onSubmit={createAccount}>
+          <DialogTitle id="personal-account-dialog-title">Add a personal account</DialogTitle>
+          <DialogContent className="personal-dialog-form">
+            {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+            <TextField label="Account name" value={accountName} onChange={(event) => setAccountName(event.target.value)} required fullWidth size="small" />
+            <TextField select label="Type" value={accountType} onChange={(event) => setAccountType(event.target.value as 'ASSET' | 'LIABILITY')} fullWidth size="small">
+              <MenuItem value="ASSET">Asset</MenuItem><MenuItem value="LIABILITY">Liability</MenuItem>
+            </TextField>
+            <TextField label="Opening balance" type="number" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} slotProps={{ htmlInput: { min: 0, step: '0.01' } }} required fullWidth size="small" />
+          </DialogContent>
+          <DialogActions>
+            <Button startIcon={<CloseOutlined />} onClick={() => setAccountDialogOpen(false)} disabled={saving}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={saving} startIcon={<AccountBalanceWalletOutlined />}>{saving ? 'Saving…' : 'Add account'}</Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
+      <Dialog open={cardDialogOpen} onClose={() => { if (!saving) setCardDialogOpen(false); }} fullWidth maxWidth="sm" aria-labelledby="personal-card-dialog-title">
+        <Box component="form" onSubmit={createCard}>
+          <DialogTitle id="personal-card-dialog-title">Add a credit card</DialogTitle>
+          <DialogContent className="personal-dialog-form">
+            {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+            <Box className="personal-dialog-grid">
+              <TextField label="Card name" value={cardName} onChange={(event) => setCardName(event.target.value)} required size="small" />
+              <TextField label="Issuer" value={cardIssuer} onChange={(event) => setCardIssuer(event.target.value)} required size="small" />
+              <TextField label="Last four digits" value={cardLastFour} onChange={(event) => setCardLastFour(event.target.value.replace(/\D/g, '').slice(0, 4))} required size="small" slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4, pattern: '\\d{4}' } }} />
+              <TextField label="Credit limit" type="number" value={cardLimit} onChange={(event) => setCardLimit(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
+              <TextField label="Statement day (1–28)" type="number" value={cardStatementDay} onChange={(event) => setCardStatementDay(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 1, max: 28 } }} />
+              <TextField label="Payment due day (1–28)" type="number" value={cardDueDay} onChange={(event) => setCardDueDay(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 1, max: 28 } }} />
+            </Box>
+          </DialogContent>
+          <DialogActions>
+            <Button startIcon={<CloseOutlined />} onClick={() => setCardDialogOpen(false)} disabled={saving}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={saving} startIcon={<AddCardOutlined />}>{saving ? 'Saving…' : 'Add credit card'}</Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
+      <Dialog open={loanDialogOpen} onClose={() => { if (!saving) setLoanDialogOpen(false); }} fullWidth maxWidth="sm" aria-labelledby="personal-loan-dialog-title">
+        <Box component="form" onSubmit={createLoan}>
+          <DialogTitle id="personal-loan-dialog-title">Add a personal loan</DialogTitle>
+          <DialogContent className="personal-dialog-form">
+            {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+            <Box className="personal-dialog-grid">
+              <TextField label="Loan name" value={loanName} onChange={(event) => setLoanName(event.target.value)} required size="small" />
+              <TextField label="Lender" value={loanLender} onChange={(event) => setLoanLender(event.target.value)} required size="small" />
+              <TextField label="Principal" type="number" value={loanPrincipal} onChange={(event) => setLoanPrincipal(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
+              <TextField label="Annual interest rate (%)" type="number" value={loanAnnualRate} onChange={(event) => setLoanAnnualRate(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 0, max: 100, step: '0.01' } }} />
+              <TextField label="Term (months)" type="number" value={loanTermMonths} onChange={(event) => setLoanTermMonths(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 1, max: 600, step: 1 } }} />
+              <TextField label="First EMI due" type="date" value={loanFirstPaymentDate} onChange={(event) => setLoanFirstPaymentDate(event.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
+              <TextField select label="Deposit proceeds into" value={loanProceedsAccountId} onChange={(event) => setLoanProceedsAccountId(event.target.value)} required size="small">
+                {accounts.filter((account) => account.accountType === 'ASSET').map((account) => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}
+              </TextField>
+            </Box>
+          </DialogContent>
+          <DialogActions>
+            <Button startIcon={<CloseOutlined />} onClick={() => setLoanDialogOpen(false)} disabled={saving}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={saving || !accounts.some((account) => account.accountType === 'ASSET')} startIcon={<AccountBalanceOutlined />}>{saving ? 'Saving…' : 'Add loan'}</Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
+      <Dialog open={transactionDialogOpen} onClose={() => { if (!saving) setTransactionDialogOpen(false); }} fullWidth maxWidth="sm" aria-labelledby="personal-transaction-dialog-title">
+        <Box component="form" onSubmit={createTransaction}>
+          <DialogTitle id="personal-transaction-dialog-title">Record income or expense</DialogTitle>
+          <DialogContent className="personal-dialog-form">
+            {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+            <Box className="personal-dialog-grid">
+              <TextField select label="Account" value={accountId} onChange={(event) => setAccountId(event.target.value)} required size="small">
+                {accounts.map((account) => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}
+              </TextField>
+              <TextField select label="Type" value={direction} onChange={(event) => setDirection(event.target.value as 'INCOME' | 'EXPENSE')} size="small">
+                <MenuItem value="EXPENSE">Expense</MenuItem><MenuItem value="INCOME">Income</MenuItem>
+              </TextField>
+              <TextField label="Date" type="date" value={date} onChange={(event) => setDate(event.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
+              <TextField label="Amount" type="number" value={amount} onChange={(event) => setAmount(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
+              <TextField label="Category" value={category} onChange={(event) => setCategory(event.target.value)} required size="small" />
+              <TextField label="Description" value={description} onChange={(event) => setDescription(event.target.value)} required size="small" />
+            </Box>
+          </DialogContent>
+          <DialogActions>
+            <Button startIcon={<CloseOutlined />} onClick={() => setTransactionDialogOpen(false)} disabled={saving}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={saving || !accounts.length} startIcon={<ReceiptLongOutlined />}>{saving ? 'Saving…' : 'Record transaction'}</Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
+      <Dialog open={recurringDialogOpen} onClose={() => { if (!saving) setRecurringDialogOpen(false); }} fullWidth maxWidth="sm" aria-labelledby="personal-recurring-dialog-title">
+        <Box component="form" onSubmit={createRecurringTransaction}>
+          <DialogTitle id="personal-recurring-dialog-title">Schedule a recurring transaction</DialogTitle>
+          <DialogContent className="personal-dialog-form">
+            {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+            <Box className="personal-dialog-grid">
+              <TextField select label="Account" value={accountId} onChange={(event) => setAccountId(event.target.value)} required size="small">
+                {accounts.map((account) => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}
+              </TextField>
+              <TextField select label="Type" value={recurringDirection} onChange={(event) => setRecurringDirection(event.target.value as 'INCOME' | 'EXPENSE')} size="small">
+                <MenuItem value="EXPENSE">Expense</MenuItem><MenuItem value="INCOME">Income</MenuItem>
+              </TextField>
+              <TextField label="First due date" type="date" value={recurringDate} onChange={(event) => setRecurringDate(event.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
+              <TextField label="Amount" type="number" value={recurringAmount} onChange={(event) => setRecurringAmount(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
+              <TextField label="Category" value={recurringCategory} onChange={(event) => setRecurringCategory(event.target.value)} required size="small" />
+              <TextField label="Description" value={recurringDescription} onChange={(event) => setRecurringDescription(event.target.value)} required size="small" />
+              <TextField label="Repeat every (months)" type="number" value={recurringInterval} onChange={(event) => setRecurringInterval(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 1, max: 120, step: 1 } }} />
+            </Box>
+          </DialogContent>
+          <DialogActions>
+            <Button startIcon={<CloseOutlined />} onClick={() => setRecurringDialogOpen(false)} disabled={saving}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={saving || !accounts.length} startIcon={<EventRepeatOutlined />}>{saving ? 'Saving…' : 'Schedule transaction'}</Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
+      <Dialog open={reminderDialogOpen} onClose={() => { if (!saving) setReminderDialogOpen(false); }} fullWidth maxWidth="xs" aria-labelledby="personal-reminder-dialog-title">
+        <Box component="form" onSubmit={createReminder}>
+          <DialogTitle id="personal-reminder-dialog-title">Add a reminder</DialogTitle>
+          <DialogContent className="personal-dialog-form">
+            {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+            <TextField label="Reminder" value={reminderTitle} onChange={(event) => setReminderTitle(event.target.value)} required fullWidth size="small" />
+            <TextField label="Due date" type="date" value={reminderDate} onChange={(event) => setReminderDate(event.target.value)} required fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }} />
+          </DialogContent>
+          <DialogActions>
+            <Button startIcon={<CloseOutlined />} onClick={() => setReminderDialogOpen(false)} disabled={saving}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={saving} startIcon={<NotificationsActiveOutlined />}>{saving ? 'Saving…' : 'Add reminder'}</Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
       <Dialog
         open={budgetDialogOpen}
         onClose={() => { if (!saving) setBudgetDialogOpen(false); }}
@@ -799,8 +926,8 @@ export function PersonalFinanceWorkspace() {
             />
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setBudgetDialogOpen(false)} disabled={saving}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={saving} startIcon={<Add />}>
+            <Button startIcon={<CloseOutlined />} onClick={() => setBudgetDialogOpen(false)} disabled={saving}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={saving} startIcon={<AssessmentOutlined />}>
               {saving ? 'Saving…' : 'Save budget'}
             </Button>
           </DialogActions>
@@ -846,7 +973,7 @@ export function PersonalFinanceWorkspace() {
             />
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setGoalDialogOpen(false)} disabled={saving}>Cancel</Button>
+            <Button startIcon={<CloseOutlined />} onClick={() => setGoalDialogOpen(false)} disabled={saving}>Cancel</Button>
             <Button type="submit" variant="contained" disabled={saving} startIcon={<SavingsOutlined />}>
               {saving ? 'Saving…' : 'Create goal'}
             </Button>

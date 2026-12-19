@@ -107,7 +107,7 @@ export function SettingsWorkspace({
           <BusinessOutlined />
           <Typography variant="h6">No company workspace yet</Typography>
           <Typography color="text.secondary">Create a company workspace to configure its profile and accounting preferences.</Typography>
-          <Button variant="contained" onClick={onCreateCompany}>Create workspace</Button>
+          <Button variant="contained" startIcon={<BusinessOutlined />} onClick={onCreateCompany}>Create workspace</Button>
         </Paper>
       ) : (
         <>
@@ -172,7 +172,7 @@ export function SettingsWorkspace({
               <Box><Typography variant="caption">Active period</Typography><Typography variant="body2">{company.financialYearName}</Typography></Box>
               <Box><Typography variant="caption">Starts</Typography><Typography variant="body2">{company.financialYearStart}</Typography></Box>
               <Box><Typography variant="caption">Ends</Typography><Typography variant="body2">{company.financialYearEnd}</Typography></Box>
-              <Button variant="outlined" onClick={onManageFinancialYear}>Manage financial year</Button>
+              <Button variant="outlined" startIcon={<CalendarMonthOutlined />} onClick={onManageFinancialYear}>Manage financial year</Button>
             </Box>
           </Paper>
         </>

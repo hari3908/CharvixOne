@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Add, Close, EditOutlined, InsightsOutlined } from '@mui/icons-material';
+import { Add, AssessmentOutlined, Close, EditOutlined, InsightsOutlined } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -215,7 +215,7 @@ export function BudgetsWorkspace({
         </Box>
         <WorkspaceActions>
           {!plans.length && (
-            <Button variant="contained" startIcon={<Add />} onClick={() => {
+            <Button variant="contained" startIcon={<AssessmentOutlined />} onClick={() => {
               setError('');
               setName('');
               setDraftLines([]);
@@ -281,7 +281,7 @@ export function BudgetsWorkspace({
             plan={plan}
             formatMoney={formatMoney}
             actions={index === 0 && (
-              <Button variant="contained" startIcon={<Add />} onClick={() => {
+              <Button variant="contained" startIcon={<AssessmentOutlined />} onClick={() => {
                 setError('');
                 setName('');
                 setDraftLines([]);
@@ -367,7 +367,7 @@ export function BudgetsWorkspace({
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={saving || !name.trim() || !draftLines.length}>
+            <Button type="submit" variant="contained" startIcon={<AssessmentOutlined />} disabled={saving || !name.trim() || !draftLines.length}>
               {saving ? 'Saving…' : editingPlanId ? 'Update budget' : 'Save budget'}
             </Button>
           </DialogActions>

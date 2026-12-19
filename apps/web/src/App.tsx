@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   AccountBalanceOutlined,
   AccountBalanceWalletOutlined,
   AccountTreeOutlined,
   AssessmentOutlined,
+  ArrowBack,
   ArrowForward,
   AutoGraphOutlined,
   BusinessOutlined,
@@ -15,6 +16,7 @@ import {
   ExpandMore,
   GroupsOutlined,
   Inventory2Outlined,
+  LoginOutlined,
   LockOutlined,
   LogoutOutlined,
   MenuBookOutlined,
@@ -22,9 +24,11 @@ import {
   NotificationsNoneOutlined,
   PaymentsOutlined,
   PercentOutlined,
+  PersonAddAlt1Outlined,
   PointOfSaleOutlined,
   PrecisionManufacturingOutlined,
   ReceiptLongOutlined,
+  RefreshOutlined,
   ShowChartOutlined,
   SettingsOutlined,
   ShoppingCartOutlined,
@@ -42,7 +46,6 @@ import {
   Divider,
   IconButton,
   InputAdornment,
-  LinearProgress,
   Menu,
   MenuItem,
   Paper,
@@ -55,23 +58,21 @@ import {
   Typography,
   createTheme,
 } from '@mui/material';
-import {
-  AccountingCore,
-  type AccountingSection,
-  type CashFlowReport,
-  type TrialBalanceRow,
-} from './components/AccountingCore';
-import { SalesWorkspace, type SalesSection } from './components/SalesWorkspace';
-import { PurchasesWorkspace } from './components/PurchasesWorkspace';
-import { BankingWorkspace } from './components/BankingWorkspace';
-import { InventoryWorkspace } from './components/InventoryWorkspace';
-import { TaxCodesWorkspace } from './components/TaxCodesWorkspace';
-import { BudgetsWorkspace } from './components/BudgetsWorkspace';
-import { FixedAssetsWorkspace } from './components/FixedAssetsWorkspace';
-import { ProjectAccountingWorkspace } from './components/ProjectAccountingWorkspace';
-import { PayrollWorkspace } from './components/PayrollWorkspace';
-import { PersonalFinanceWorkspace } from './components/PersonalFinanceWorkspace';
-import { SettingsWorkspace } from './components/SettingsWorkspace';
+import type { AccountingSection, CashFlowReport, TrialBalanceRow } from './components/AccountingCore';
+import type { SalesSection } from './components/SalesWorkspace';
+
+const AccountingCore = lazy(() => import('./components/AccountingCore').then((module) => ({ default: module.AccountingCore })));
+const SalesWorkspace = lazy(() => import('./components/SalesWorkspace').then((module) => ({ default: module.SalesWorkspace })));
+const PurchasesWorkspace = lazy(() => import('./components/PurchasesWorkspace').then((module) => ({ default: module.PurchasesWorkspace })));
+const BankingWorkspace = lazy(() => import('./components/BankingWorkspace').then((module) => ({ default: module.BankingWorkspace })));
+const InventoryWorkspace = lazy(() => import('./components/InventoryWorkspace').then((module) => ({ default: module.InventoryWorkspace })));
+const TaxCodesWorkspace = lazy(() => import('./components/TaxCodesWorkspace').then((module) => ({ default: module.TaxCodesWorkspace })));
+const BudgetsWorkspace = lazy(() => import('./components/BudgetsWorkspace').then((module) => ({ default: module.BudgetsWorkspace })));
+const FixedAssetsWorkspace = lazy(() => import('./components/FixedAssetsWorkspace').then((module) => ({ default: module.FixedAssetsWorkspace })));
+const ProjectAccountingWorkspace = lazy(() => import('./components/ProjectAccountingWorkspace').then((module) => ({ default: module.ProjectAccountingWorkspace })));
+const PayrollWorkspace = lazy(() => import('./components/PayrollWorkspace').then((module) => ({ default: module.PayrollWorkspace })));
+const PersonalFinanceWorkspace = lazy(() => import('./components/PersonalFinanceWorkspace').then((module) => ({ default: module.PersonalFinanceWorkspace })));
+const SettingsWorkspace = lazy(() => import('./components/SettingsWorkspace').then((module) => ({ default: module.SettingsWorkspace })));
 
 type AuthUser = { id: string; email: string };
 type AuthMode = 'login' | 'register';
@@ -230,7 +231,7 @@ function AuthScreen({
           <BrandMark />
           <Typography variant="h6" sx={{ fontWeight: 750 }}>CharvixOne</Typography>
         </ButtonBase>
-        <Button className="auth-mobile-back" onClick={onBack}>Home</Button>
+        <Button className="auth-mobile-back" startIcon={<ArrowBack />} onClick={onBack}>Home</Button>
       </Box>
       <Box className="auth-story">
         <Box className="auth-story-content">
@@ -347,7 +348,7 @@ function AuthScreen({
               {isLogin ? 'Create an account' : 'Sign in'}
             </button>
           </Typography>
-          <Button className="auth-back-home" onClick={onBack}>Back to home</Button>
+          <Button className="auth-back-home" startIcon={<ArrowBack />} onClick={onBack}>Back to home</Button>
           <Typography className="auth-recovery-note">
             Password recovery will be available when account email delivery is configured.
           </Typography>
@@ -377,8 +378,8 @@ function LandingPage({
             <Typography variant="h6" sx={{ fontWeight: 760 }}>CharvixOne</Typography>
           </a>
           <Box className="landing-actions">
-            <Button className="landing-signin" onClick={() => onOpenAuth('login')}>Sign in</Button>
-            <Button variant="contained" onClick={() => onOpenAuth('register')}>Get started</Button>
+            <Button className="landing-signin" startIcon={<LoginOutlined />} onClick={() => onOpenAuth('login')}>Sign in</Button>
+            <Button variant="contained" startIcon={<PersonAddAlt1Outlined />} onClick={() => onOpenAuth('register')}>Get started</Button>
           </Box>
         </Box>
       </Box>
@@ -409,7 +410,7 @@ function LandingPage({
                 >
                   Create your account
                 </Button>
-                <Button className="landing-secondary-action" onClick={() => onOpenAuth('login')}>
+                <Button className="landing-secondary-action" startIcon={<LoginOutlined />} onClick={() => onOpenAuth('login')}>
                   Sign in
                 </Button>
               </Stack>
@@ -477,7 +478,7 @@ function LandingPage({
       <Box component="footer" className="landing-footer">
         <a className="landing-brand" href="#home"><BrandMark /><Typography sx={{ fontWeight: 760 }}>CharvixOne</Typography></a>
         <Typography>© {new Date().getFullYear()} CharvixOne</Typography>
-        <Button onClick={() => onOpenAuth('login')}>Sign in</Button>
+        <Button startIcon={<LoginOutlined />} onClick={() => onOpenAuth('login')}>Sign in</Button>
       </Box>
     </Box>
   );
@@ -544,7 +545,7 @@ function CompanyGate({ user, onLogout }: { user: AuthUser; onLogout: () => Promi
     return (
       <Box className="company-gate-error">
         <Alert severity="error">{error}</Alert>
-        <Button onClick={() => window.location.reload()}>Try again</Button>
+        <Button startIcon={<RefreshOutlined />} onClick={() => window.location.reload()}>Try again</Button>
       </Box>
     );
   }
@@ -641,8 +642,8 @@ function CompanySetup({
           <BrandMark /><Typography sx={{ fontWeight: 760 }}>CharvixOne</Typography>
         </ButtonBase>
         <Stack direction="row" spacing={1}>
-          <Button onClick={onCancel}>Dashboard</Button>
-          <Button onClick={signOut}>Sign out</Button>
+          <Button startIcon={<DashboardOutlined />} onClick={onCancel}>Dashboard</Button>
+          <Button startIcon={<LogoutOutlined />} onClick={signOut}>Sign out</Button>
         </Stack>
       </Box>
       <Box className="company-setup-card">
@@ -1131,6 +1132,7 @@ function Workspace({
               </Box>
             </Box>
           )}
+          <Suspense fallback={<Box className="accounting-loading"><CircularProgress size={26} /></Box>}>
           {activeSection === 'overview' ? (
             <>
           <Box className="welcome-row">
@@ -1200,45 +1202,20 @@ function Workspace({
               <span><i className="legend-expense" /> Money out</span>
               </Box>
             </Paper>
-            <Paper className="dashboard-panel tasks-panel" elevation={0}>
+            <Paper className="dashboard-panel activity-panel" elevation={0}>
               <Box className="panel-heading">
                 <Box>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 680 }}>Get started</Typography>
-                  <Typography variant="body2" color="text.secondary">Your first steps in CharvixOne</Typography>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 680 }}>Recent activity</Typography>
+                  <Typography variant="body2" color="text.secondary">The latest updates across your workspace</Typography>
                 </Box>
-                <GroupsOutlined color="primary" />
               </Box>
-              <Stack className="starter-list" spacing={1}>
-                <StarterItem
-                  icon={<BusinessOutlined />}
-                  title={company ? 'Company setup complete' : 'Set up your company'}
-                  detail={company ? company.name : 'Add your business details'}
-                  onClick={company ? undefined : onSetup}
-                />
-                <StarterItem icon={<MenuBookOutlined />} title="Review your chart of accounts" detail="Your default accounts are ready" onClick={() => setActiveSection('accounts')} />
-                <StarterItem icon={<ReceiptLongOutlined />} title="Post a journal entry" detail="Record a balanced transaction" onClick={() => setActiveSection('journals')} />
-              </Stack>
-              <LinearProgress variant="determinate" value={company ? 33 : 0} className="setup-progress" />
-              <Typography className="setup-caption">{company ? 'Company ready · accounting is available' : 'Set up a company to start accounting'}</Typography>
+              <Box className="activity-empty">
+                <Box className="activity-icon"><ReceiptLongOutlined /></Box>
+                <Typography variant="body2" sx={{ fontWeight: 620 }}>No activity to show yet</Typography>
+                <Typography variant="caption">When you add records, they’ll show up here.</Typography>
+              </Box>
             </Paper>
           </Box>
-
-          <Paper className="dashboard-panel activity-panel" elevation={0}>
-            <Box className="panel-heading">
-              <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 680 }}>Recent activity</Typography>
-                <Typography variant="body2" color="text.secondary">The latest updates across your workspace</Typography>
-              </Box>
-              <Button size="small" variant="outlined" startIcon={<ArrowForward />} disabled>
-                View all
-              </Button>
-            </Box>
-            <Box className="activity-empty">
-              <Box className="activity-icon"><ReceiptLongOutlined /></Box>
-              <Typography variant="body2" sx={{ fontWeight: 620 }}>No activity to show yet</Typography>
-              <Typography variant="caption">When you add records, they’ll show up here.</Typography>
-            </Box>
-          </Paper>
 
           <Box className="workspace-footer">
             <span>CharvixOne</span>
@@ -1301,6 +1278,7 @@ function Workspace({
           ) : (
             <CompanyRequiredState title={activeHeaderTitle} onSetup={onSetup} />
           )}
+          </Suspense>
         </Box>
       </Box>
       <Box component="nav" className="mobile-bottom-nav" aria-label="Primary navigation">
@@ -1390,18 +1368,5 @@ function CompanyRequiredState({ title, onSetup }: { title: string; onSetup: () =
       <Typography color="text.secondary">Create a company workspace to open {title.toLowerCase()}.</Typography>
       <Button variant="contained" startIcon={<BusinessOutlined />} onClick={onSetup}>Set up a company</Button>
     </Paper>
-  );
-}
-
-function StarterItem({ icon, title, detail, onClick }: { icon: ReactNode; title: string; detail: string; onClick?: () => void }) {
-  return (
-    <ButtonBase className="starter-item" onClick={onClick}>
-      <Box className="starter-icon">{icon}</Box>
-      <Box className="starter-copy">
-        <Typography variant="body2" sx={{ fontWeight: 620 }}>{title}</Typography>
-        <Typography variant="caption">{detail}</Typography>
-      </Box>
-      <ChevronRight fontSize="small" />
-    </ButtonBase>
   );
 }

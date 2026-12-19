@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Add, FactCheckOutlined, Inventory2Outlined, LocationOnOutlined, SwapHorizOutlined } from '@mui/icons-material';
+import { FactCheckOutlined, Inventory2Outlined, LocationOnOutlined, SwapHorizOutlined } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -394,7 +394,7 @@ export function InventoryWorkspace({
           onChange={setStockQuery}
           total={stock.length}
           visible={filteredStock.length}
-          actions={<Button variant="outlined" startIcon={<Add />} onClick={() => setWarehouseDialogOpen(true)}>Add warehouse</Button>}
+          actions={<Button variant="outlined" startIcon={<LocationOnOutlined />} onClick={() => setWarehouseDialogOpen(true)}>Add warehouse</Button>}
         />
         <TableContainer>
           <Table size="small" aria-label="Warehouse transfers">
@@ -428,7 +428,7 @@ export function InventoryWorkspace({
           onChange={setItemQuery}
           total={items.length}
           visible={filteredItems.length}
-          actions={<Button variant="contained" startIcon={<Add />} onClick={() => setItemDialogOpen(true)}>Add item</Button>}
+          actions={<Button variant="contained" startIcon={<Inventory2Outlined />} onClick={() => setItemDialogOpen(true)}>Add item</Button>}
         />
         <TableContainer>
           <Table size="small" aria-label="Stock by warehouse">
@@ -563,7 +563,7 @@ export function InventoryWorkspace({
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setItemDialogOpen(false)} disabled={saving}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={saving || !revenueAccounts.length || !assetAccounts.length || !expenseAccounts.length}>{saving ? 'Saving…' : 'Add item'}</Button>
+            <Button type="submit" variant="contained" startIcon={<Inventory2Outlined />} disabled={saving || !revenueAccounts.length || !assetAccounts.length || !expenseAccounts.length}>{saving ? 'Saving…' : 'Add item'}</Button>
           </DialogActions>
         </Box>
       </Dialog>
@@ -576,7 +576,7 @@ export function InventoryWorkspace({
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setWarehouseDialogOpen(false)} disabled={saving}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={saving}>{saving ? 'Saving…' : 'Add warehouse'}</Button>
+            <Button type="submit" variant="contained" startIcon={<LocationOnOutlined />} disabled={saving}>{saving ? 'Saving…' : 'Add warehouse'}</Button>
           </DialogActions>
         </Box>
       </Dialog>
@@ -598,7 +598,7 @@ export function InventoryWorkspace({
             <TextField required type="date" label="Transfer date" value={transferForm.transferDate} onChange={(event) => setTransferForm({ ...transferForm, transferDate: event.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
             <TextField label="Notes" value={transferForm.notes} onChange={(event) => setTransferForm({ ...transferForm, notes: event.target.value })} />
           </DialogContent>
-          <DialogActions><Button onClick={() => setTransferDialogOpen(false)} disabled={saving}>Cancel</Button><Button type="submit" variant="contained" disabled={saving || !items.some((item) => item.active) || warehouses.filter((warehouse) => warehouse.active).length < 2}>{saving ? 'Posting…' : 'Post transfer'}</Button></DialogActions>
+          <DialogActions><Button onClick={() => setTransferDialogOpen(false)} disabled={saving}>Cancel</Button><Button type="submit" variant="contained" startIcon={<SwapHorizOutlined />} disabled={saving || !items.some((item) => item.active) || warehouses.filter((warehouse) => warehouse.active).length < 2}>{saving ? 'Posting…' : 'Post transfer'}</Button></DialogActions>
         </Box>
       </Dialog>
       <Dialog open={adjustmentDialogOpen} onClose={saving ? undefined : () => setAdjustmentDialogOpen(false)} fullWidth maxWidth="sm">
@@ -620,7 +620,7 @@ export function InventoryWorkspace({
             <TextField required type="date" label="Count date" value={adjustmentForm.adjustmentDate} onChange={(event) => setAdjustmentForm({ ...adjustmentForm, adjustmentDate: event.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
             <TextField required label="Reason" value={adjustmentForm.reason} onChange={(event) => setAdjustmentForm({ ...adjustmentForm, reason: event.target.value })} />
           </DialogContent>
-          <DialogActions><Button onClick={() => setAdjustmentDialogOpen(false)} disabled={saving}>Cancel</Button><Button type="submit" variant="contained" disabled={saving || !items.some((item) => item.active) || !warehouses.some((warehouse) => warehouse.active) || !adjustmentOffsetAccounts.length}>{saving ? 'Posting…' : 'Post count'}</Button></DialogActions>
+          <DialogActions><Button onClick={() => setAdjustmentDialogOpen(false)} disabled={saving}>Cancel</Button><Button type="submit" variant="contained" startIcon={<FactCheckOutlined />} disabled={saving || !items.some((item) => item.active) || !warehouses.some((warehouse) => warehouse.active) || !adjustmentOffsetAccounts.length}>{saving ? 'Posting…' : 'Post count'}</Button></DialogActions>
         </Box>
       </Dialog>
     </Box>

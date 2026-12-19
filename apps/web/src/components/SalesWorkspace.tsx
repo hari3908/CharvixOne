@@ -1,5 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Add, PaymentsOutlined, PersonAddAlt1Outlined, ReceiptLongOutlined } from '@mui/icons-material';
+import {
+  CheckCircleOutlined,
+  CreditCardOutlined,
+  DescriptionOutlined,
+  EventRepeatOutlined,
+  PaymentsOutlined,
+  PauseCircleOutlined,
+  PersonAddAlt1Outlined,
+  PlayArrowOutlined,
+  ReceiptLongOutlined,
+  SaveOutlined,
+  SendOutlined,
+  TransformOutlined,
+} from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -368,13 +381,13 @@ export function SalesWorkspace({
         <DateRangeFilter label="Sales quotes" from={rangeFrom} to={rangeTo}
           onFromChange={setRangeFrom} onToChange={setRangeTo} total={quotes.length} visible={filteredQuotes.length}
           query={listQuery} onQueryChange={setListQuery} searchLabel="sales quotes"
-          actions={<Button variant="contained" startIcon={<Add />} onClick={() => setQuoteDialogOpen(true)} disabled={!customers.length}>Create quote</Button>} />
+          actions={<Button variant="contained" startIcon={<DescriptionOutlined />} onClick={() => setQuoteDialogOpen(true)} disabled={!customers.length}>Create quote</Button>} />
       )}
       {section === 'recurring' && (
         <DateRangeFilter label="Recurring invoices" from={rangeFrom} to={rangeTo}
           onFromChange={setRangeFrom} onToChange={setRangeTo} total={recurringInvoices.length} visible={filteredRecurring.length}
           query={listQuery} onQueryChange={setListQuery} searchLabel="recurring invoices"
-          actions={<Button variant="contained" startIcon={<Add />} onClick={() => setRecurringDialogOpen(true)} disabled={!customers.length}>Add schedule</Button>} />
+          actions={<Button variant="contained" startIcon={<EventRepeatOutlined />} onClick={() => setRecurringDialogOpen(true)} disabled={!customers.length}>Add schedule</Button>} />
       )}
       {section === 'advances' && (
         <DateRangeFilter label="Customer advances" from={rangeFrom} to={rangeTo}
@@ -438,12 +451,12 @@ export function SalesWorkspace({
                       {invoice.balanceDue > 0 && (
                         <>
                           <Button size="small" startIcon={<PaymentsOutlined />} onClick={() => setReceiptInvoice(invoice)}>Record</Button>
-                          <Button size="small" onClick={() => setCreditInvoice(invoice)}>Credit</Button>
+                          <Button size="small" startIcon={<CreditCardOutlined />} onClick={() => setCreditInvoice(invoice)}>Credit</Button>
                           {advances.some((advance) => advance.customerId === invoice.customerId && advance.available > 0)
-                            && <Button size="small" onClick={() => setAdvanceInvoice(invoice)}>Apply advance</Button>}
+                            && <Button size="small" startIcon={<PaymentsOutlined />} onClick={() => setAdvanceInvoice(invoice)}>Apply advance</Button>}
                         </>
                       )}
-                      <Button size="small" onClick={() => setHistoryInvoice(invoice)}>Receipts</Button>
+                      <Button size="small" startIcon={<ReceiptLongOutlined />} onClick={() => setHistoryInvoice(invoice)}>Receipts</Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -468,9 +481,9 @@ export function SalesWorkspace({
                     <TableCell>{quote.status.toLowerCase()}</TableCell>
                     <TableCell align="right">{money(quote.total)}</TableCell>
                     <TableCell>
-                      {quote.status === 'DRAFT' && <Button size="small" onClick={() => void updateQuoteStatus(quote, 'SENT')}>Mark sent</Button>}
-                      {quote.status === 'SENT' && <Button size="small" onClick={() => void updateQuoteStatus(quote, 'ACCEPTED')}>Accept</Button>}
-                      {quote.status === 'ACCEPTED' && <Button size="small" onClick={() => void convertQuote(quote)}>Convert</Button>}
+                      {quote.status === 'DRAFT' && <Button size="small" startIcon={<SendOutlined />} onClick={() => void updateQuoteStatus(quote, 'SENT')}>Mark sent</Button>}
+                      {quote.status === 'SENT' && <Button size="small" startIcon={<CheckCircleOutlined />} onClick={() => void updateQuoteStatus(quote, 'ACCEPTED')}>Accept</Button>}
+                      {quote.status === 'ACCEPTED' && <Button size="small" startIcon={<TransformOutlined />} onClick={() => void convertQuote(quote)}>Convert</Button>}
                       {quote.status === 'CONVERTED' && 'Invoiced'}
                       {quote.status === 'EXPIRED' && '—'}
                     </TableCell>
@@ -496,8 +509,8 @@ export function SalesWorkspace({
                     <TableCell>{recurring.intervalMonths === 1 ? 'Monthly' : `Every ${recurring.intervalMonths} months`}</TableCell>
                     <TableCell>{recurring.active ? 'Active' : 'Paused'}</TableCell>
                     <TableCell>
-                      {recurring.active && <Button size="small" onClick={() => void issueRecurring(recurring)}>Issue now</Button>}
-                      <Button size="small" onClick={() => void setRecurringActive(recurring, !recurring.active)}>
+                      {recurring.active && <Button size="small" startIcon={<ReceiptLongOutlined />} onClick={() => void issueRecurring(recurring)}>Issue now</Button>}
+                      <Button size="small" startIcon={recurring.active ? <PauseCircleOutlined /> : <PlayArrowOutlined />} onClick={() => void setRecurringActive(recurring, !recurring.active)}>
                         {recurring.active ? 'Pause' : 'Resume'}
                       </Button>
                     </TableCell>
@@ -813,7 +826,7 @@ function SalesSetupDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="submit" variant="contained" disabled={saving || !customers.length || !accounts.length}>
+          <Button type="submit" variant="contained" startIcon={isQuote ? <DescriptionOutlined /> : <EventRepeatOutlined />} disabled={saving || !customers.length || !accounts.length}>
             {saving ? 'Saving…' : isQuote ? 'Create quote' : 'Create schedule'}
           </Button>
         </DialogActions>
@@ -891,7 +904,7 @@ function AdvanceDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="submit" variant="contained" disabled={saving || !accounts.length || !customers.length}>
+          <Button type="submit" variant="contained" startIcon={<PaymentsOutlined />} disabled={saving || !accounts.length || !customers.length}>
             {saving ? 'Saving…' : 'Record advance'}
           </Button>
         </DialogActions>
@@ -1000,7 +1013,7 @@ function CreditNoteDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="submit" variant="contained" disabled={saving || !accounts.length || (Boolean(inventoryItemId) && (!warehouseId || !returnQuantity))}>{saving ? 'Posting…' : 'Post credit note'}</Button>
+          <Button type="submit" variant="contained" startIcon={<ReceiptLongOutlined />} disabled={saving || !accounts.length || (Boolean(inventoryItemId) && (!warehouseId || !returnQuantity))}>{saving ? 'Posting…' : 'Post credit note'}</Button>
         </DialogActions>
       </form>
     </Dialog>
@@ -1075,7 +1088,7 @@ function ApplyAdvanceDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="submit" variant="contained" disabled={saving || !availableAdvances.length}>{saving ? 'Applying…' : 'Apply advance'}</Button>
+          <Button type="submit" variant="contained" startIcon={<PaymentsOutlined />} disabled={saving || !availableAdvances.length}>{saving ? 'Applying…' : 'Apply advance'}</Button>
         </DialogActions>
       </form>
     </Dialog>
@@ -1164,7 +1177,7 @@ function ReceiptHistoryDialog({
                       <TableCell align="right">{money(receipt.amount)}</TableCell>
                       <TableCell align="right">{money(receipt.balanceDue)}</TableCell>
                       <TableCell>
-                        {receipt.balanceDue > 0 && <Button size="small" onClick={() => setSelectedReceipt(receipt)}>Refund</Button>}
+                        {receipt.balanceDue > 0 && <Button size="small" startIcon={<PaymentsOutlined />} onClick={() => setSelectedReceipt(receipt)}>Refund</Button>}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -1260,7 +1273,7 @@ function RefundDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="submit" variant="contained" disabled={saving || !accounts.length}>{saving ? 'Saving…' : 'Record refund'}</Button>
+          <Button type="submit" variant="contained" startIcon={<PaymentsOutlined />} disabled={saving || !accounts.length}>{saving ? 'Saving…' : 'Record refund'}</Button>
         </DialogActions>
       </form>
     </Dialog>
@@ -1328,7 +1341,7 @@ function CustomerDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="submit" variant="contained" disabled={saving}>{saving ? 'Saving…' : 'Save customer'}</Button>
+          <Button type="submit" variant="contained" startIcon={<SaveOutlined />} disabled={saving}>{saving ? 'Saving…' : 'Save customer'}</Button>
         </DialogActions>
       </form>
     </Dialog>
@@ -1472,7 +1485,7 @@ function InvoiceDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="submit" variant="contained" disabled={saving || !validCustomers || (!selectedItem && !validAccounts) || (Boolean(selectedItem) && !warehouses.length)}>
+          <Button type="submit" variant="contained" startIcon={<ReceiptLongOutlined />} disabled={saving || !validCustomers || (!selectedItem && !validAccounts) || (Boolean(selectedItem) && !warehouses.length)}>
             {saving ? 'Creating…' : 'Create invoice'}
           </Button>
         </DialogActions>
@@ -1549,7 +1562,7 @@ function ReceiptDialog({
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="submit" variant="contained" disabled={saving || !accounts.length}>{saving ? 'Saving…' : 'Record payment'}</Button>
+          <Button type="submit" variant="contained" startIcon={<PaymentsOutlined />} disabled={saving || !accounts.length}>{saving ? 'Saving…' : 'Record payment'}</Button>
         </DialogActions>
       </form>
     </Dialog>

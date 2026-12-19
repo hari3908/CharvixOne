@@ -310,7 +310,7 @@ button, input { font: inherit; }
 .purchases-empty { display: grid; justify-items: center; gap: 8px; margin-top: 16px; padding: 22px; text-align: center; }
 .purchases-empty > svg { color: #a94734; }
 .banking-actions { display: flex; flex-wrap: wrap; gap: 9px; }
-.banking-account-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 15px; }
+.banking-account-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 15px; }
 .banking-account-card.MuiButton-root { min-width: 0; display: flex; justify-content: flex-start; gap: 10px; padding: 13px; border: 1px solid #eee8e2; border-radius: 10px; color: #4a4741; background: #fff; text-align: left; }
 .banking-account-card.MuiButton-root.selected { border-color: #d7a095; background: #fff7f3; }
 .banking-account-card > svg { flex: 0 0 auto; color: #a94734; }
@@ -342,7 +342,7 @@ button, input { font: inherit; }
 .metric-icon svg { font-size: 17px; }
 .metric-value { margin-top: 12px !important; font-size: 26px !important; font-weight: 720 !important; letter-spacing: -.04em !important; }
 .metric-detail { margin-top: 4px !important; color: #929cad; font-size: 9px !important; }
-.overview-grid { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(300px,.85fr); gap: 16px; margin-bottom: 16px; }
+.overview-grid { display: grid; grid-template-columns: minmax(0,2fr) minmax(280px,1fr); gap: 16px; margin-bottom: 16px; }
 .dashboard-panel { padding: 18px 19px; }
 .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .panel-heading p { font-size: 12px; }
@@ -360,20 +360,6 @@ button, input { font: inherit; }
 .chart-legend i { width: 7px; height: 7px; border-radius: 50%; }
 .legend-income { background: #5271e5; }
 .legend-expense { background: #77c4a4; }
-.tasks-panel { display: flex; flex-direction: column; }
-.tasks-panel .panel-heading > svg { margin: 3px 4px 0 0; font-size: 19px; }
-.starter-list { margin-top: 17px; }
-.starter-item { width: 100%; display: flex; justify-content: flex-start; gap: 10px; padding: 9px 0; text-align: left; }
-.starter-item.Mui-disabled { opacity: .9; }
-.starter-icon { width: 31px; height: 31px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 9px; color: #5770c7; background: #f0f3ff; }
-.starter-icon svg { font-size: 16px; }
-.starter-copy { flex: 1; }
-.starter-copy p { color: #4b586d; font-size: 10px; }
-.starter-copy span { color: #9aa4b2; font-size: 9px; }
-.starter-item > svg { color: #aab3c1; font-size: 16px; }
-.setup-progress { height: 4px !important; margin-top: auto; border-radius: 5px; background: #eef1f7 !important; }
-.setup-progress .MuiLinearProgress-bar { background: #3159df; }
-.setup-caption { margin-top: 7px !important; color: #9aa4b2; font-size: 9px !important; }
 .activity-panel { padding-bottom: 0; }
 .activity-empty { min-height: 145px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #98a3b3; }
 .activity-icon { width: 36px; height: 36px; display: grid; place-items: center; margin-bottom: 2px; border-radius: 11px; color: #7185d5; background: #f1f3ff; }
@@ -392,7 +378,7 @@ button, input { font: inherit; }
   .auth-form-side { padding-right: 42px; padding-left: 42px; }
   .landing-hero-inner { grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 35px; }
   .overview-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .overview-grid { grid-template-columns: minmax(0,1.15fr) minmax(270px,.85fr); }
+  .overview-grid { grid-template-columns: minmax(0,1.5fr) minmax(260px,.85fr); }
 }
 
 @media (max-width: 820px) {
@@ -722,7 +708,7 @@ button, input { font: inherit; }
 .journal-balance.balanced > span:last-child { color: #627a60; }
 .accounting-core + .MuiDialog-root .MuiDialogActions-root .MuiButton-root { border-radius: 6px; }
 .cash-flow-report { display: grid; gap: 14px; }
-.cash-flow-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 9px; }
+.cash-flow-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .cash-flow-summary-card { display: grid; gap: 7px; padding: 14px !important; border: 1px solid #eee8e2; border-radius: 7px !important; box-shadow: none !important; }
 .cash-flow-summary-card p { color: #81736b; font-size: 10px; }
 .cash-flow-summary-card strong { color: #332f2b; font-size: 15px; font-weight: 650; }
@@ -1038,7 +1024,6 @@ body {
 .metric-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(28, 48, 82, .09) !important; }
 .metric-heading p { color: #65738a; font-size: 11px; font-weight: 600; }
 .metric-icon,
-.starter-icon,
 .activity-icon,
 .empty-chart > svg { color: #b54831; background: #fff0e9; }
 .metric-value { color: #1b2a41; font-size: 27px !important; font-weight: 740 !important; font-variant-numeric: tabular-nums; }
@@ -1054,9 +1039,6 @@ body {
 .cashflow-panel .chart-legend { border-top-color: #e6ebf3; color: #53627a; }
 .legend-income { background: #bd4d35; }
 .legend-expense { background: #8292ab; }
-.starter-copy p { color: #33435b; }
-.starter-copy span,
-.setup-caption,
 .workspace-footer { color: #53627a; }
 .workspace-footer { padding-top: 18px; }
 .workspace-footer span:first-child { color: #62574f; }
@@ -1188,7 +1170,7 @@ body {
 .personal-budget-form { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 12px; }
 .personal-income { color: #147653 !important; white-space: nowrap; }
 .personal-expense { color: #bd4d35 !important; white-space: nowrap; }
-@media (max-width: 900px) {
+@media (max-width: 560px) {
   .personal-finance-grid { grid-template-columns: minmax(0, 1fr); }
   .personal-budget-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -1427,7 +1409,7 @@ body {
 .personal-finance-grid { width: 100%; min-width: 0; align-items: stretch; }
 .personal-finance-panel { width: 100%; min-width: 0; }
 .personal-finance-panel .personal-account-row { min-width: 0; }
-.personal-finance-tabs { flex: 0 0 auto; min-height: 44px; border-bottom: 1px solid #eee8e2; }
+.personal-finance-tabs { flex: 0 0 auto; min-height: 44px; border-bottom: 0; }
 .personal-finance-tabs .MuiTab-root { min-height: 44px; padding: 7px 14px; font-size: 11px; font-weight: 650; }
 .personal-finance-tab-content { width: 100%; min-width: 0; padding: 10px 0 4px; }
 .personal-finance-tab-content > .personal-finance-grid,
@@ -1436,7 +1418,9 @@ body {
 .overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
 .metric-card { height: 100%; min-height: 108px; }
 .MuiTablePagination-root { width: 100%; min-width: 0; overflow-x: auto; }
-.settings-workspace { width: 100%; min-width: 0; display: grid; align-content: start; gap: 16px; }
+.settings-workspace { width: 100%; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 16px; }
+.settings-workspace > .accounting-page-heading,
+.settings-workspace > .MuiAlert-root { grid-column: 1 / -1; }
 .settings-panel { min-width: 0; display: grid; gap: 18px; padding: 22px; border: 1px solid var(--app-border); border-radius: 12px !important; background: var(--app-surface); box-shadow: 0 4px 14px rgba(28, 48, 82, .045) !important; }
 .settings-panel-heading { flex-direction: row; align-items: center; gap: 12px; }
 .settings-panel-heading .MuiTypography-subtitle1 { color: #203047; font-size: 14px; font-weight: 700; }
@@ -1546,10 +1530,45 @@ body {
   font-size: 13px;
   font-weight: 700;
 }
+.personal-heading-actions { align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.personal-currency-control { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; padding-left: 10px; border-left: 1px solid var(--app-border); }
+.personal-currency-control > .MuiTypography-root { color: #63718a; font-size: 10px; font-weight: 650; }
+.personal-currency-select { width: 82px; }
+.personal-currency-select .MuiSelect-select { min-height: 34px; padding-top: 6px; padding-bottom: 6px; font-size: 11px; }
 .personal-dialog-form {
   display: grid;
   gap: 13px;
   padding-top: 8px !important;
+}
+.personal-dialog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.personal-finance-module-toolbar { margin-bottom: 10px; }
+.personal-finance-module-toolbar .workspace-module-tabs .MuiTab-root { min-width: max-content; }
+.overview-metrics .metric-card:nth-child(4n + 1) { background-image: linear-gradient(135deg, #fff 20%, #fff5f0 100%) !important; }
+.overview-metrics .metric-card:nth-child(4n + 2) { background-image: linear-gradient(135deg, #fff 20%, #f5f7fc 100%) !important; }
+.overview-metrics .metric-card:nth-child(4n + 3) { background-image: linear-gradient(135deg, #fff 20%, #f2faf6 100%) !important; }
+.overview-metrics .metric-card:nth-child(4n) { background-image: linear-gradient(135deg, #fff 20%, #f1f7fc 100%) !important; }
+.cashflow-panel { background-image: linear-gradient(135deg, #fff 15%, #fffaf7 100%) !important; }
+.activity-panel { background-image: linear-gradient(135deg, #fff 15%, #f7f9fd 100%) !important; }
+.personal-finance-panel { background-image: linear-gradient(135deg, #fff 15%, #fffaf7 100%) !important; }
+.accounting-table-panel,
+.accounting-empty-state { background-image: linear-gradient(135deg, #fff 15%, #f7f9fd 100%) !important; }
+.sales-table-panel { background-image: linear-gradient(135deg, #fff 15%, #fff8f4 100%) !important; }
+.purchases-table-panel { background-image: linear-gradient(135deg, #fff 15%, #fbf8f0 100%) !important; }
+.banking-table-panel { background-image: linear-gradient(135deg, #fff 15%, #f3faf7 100%) !important; }
+.inventory-table-panel { background-image: linear-gradient(135deg, #fff 15%, #f4f8fc 100%) !important; }
+.fixed-assets-panel { background-image: linear-gradient(135deg, #fff 15%, #f3f9f8 100%) !important; }
+.payroll-panel { background-image: linear-gradient(135deg, #fff 15%, #f8f5fb 100%) !important; }
+.project-accounting-panel { background-image: linear-gradient(135deg, #fff 15%, #f4f8fc 100%) !important; }
+.settings-panel { background-image: linear-gradient(135deg, #fff 15%, #faf6f4 100%) !important; }
+.budget-plan-panel { background-image: linear-gradient(135deg, #fff 15%, #f7f9fd 100%) !important; }
+.tax-codes-panel { background-image: linear-gradient(135deg, #fff 15%, #fcf8f3 100%) !important; }
+@media (max-width: 560px) {
+  .personal-dialog-grid { grid-template-columns: minmax(0, 1fr); }
+  .personal-panel-heading { align-items: flex-start; flex-direction: column; }
+  .personal-heading-actions { width: 100%; justify-content: flex-start; }
+  .banking-account-list,
+  .cash-flow-summary,
+  .settings-workspace { grid-template-columns: minmax(0, 1fr); }
 }
 
 html,
