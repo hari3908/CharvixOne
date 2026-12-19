@@ -64,7 +64,7 @@ export function DateRangeFilter({
       <Typography variant="caption" aria-live="polite">
         {visible} matching records · {total} total
       </Typography>
-      {actions && <Box className="date-range-filter-actions">{actions}</Box>}
+      {actions && <Box className="workspace-filter-actions">{actions}</Box>}
     </Box>
   );
 }

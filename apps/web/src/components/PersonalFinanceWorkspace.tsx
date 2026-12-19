@@ -25,6 +25,7 @@ import {
   Typography,
 } from '@mui/material';
 import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { SearchFilter } from './SearchFilter';
 
 type Overview = {
   currencyCode: string;
@@ -147,6 +148,9 @@ export function PersonalFinanceWorkspace() {
   const [transactionTo, setTransactionTo] = useState('');
   const [budgetFrom, setBudgetFrom] = useState('');
   const [budgetTo, setBudgetTo] = useState('');
+  const [accountsQuery, setAccountsQuery] = useState('');
+  const [goalsQuery, setGoalsQuery] = useState('');
+  const [scheduleQuery, setScheduleQuery] = useState('');
   const rowsPerPage = 6;
   const filteredTransactions = useMemo(
     () => filterRowsByDateRange(transactions, (transaction) => transaction.transactionDate, transactionFrom, transactionTo),
@@ -155,6 +159,29 @@ export function PersonalFinanceWorkspace() {
   const filteredBudgets = useMemo(
     () => filterRowsByDateRange(budgets, (budget) => budget.monthStart, budgetFrom, budgetTo),
     [budgets, budgetFrom, budgetTo],
+  );
+  const normalizedAccountsQuery = accountsQuery.trim().toLowerCase();
+  const filteredPersonalAccounts = accounts.filter((account) =>
+    `${account.name} ${account.accountType}`.toLowerCase().includes(normalizedAccountsQuery),
+  );
+  const filteredCards = cards.filter((card) =>
+    `${card.displayName} ${card.issuer} ${card.lastFour}`.toLowerCase().includes(normalizedAccountsQuery),
+  );
+  const filteredLoans = loans.filter((loan) =>
+    `${loan.name} ${loan.lender} ${loan.outstandingPrincipal}`.toLowerCase().includes(normalizedAccountsQuery),
+  );
+  const filteredGoals = goals.filter((goal) =>
+    `${goal.name} ${goal.dueDate ?? ''}`.toLowerCase().includes(goalsQuery.trim().toLowerCase()),
+  );
+  const filteredRecurringTransactions = recurringTransactions.filter((row) =>
+    `${row.description} ${row.category} ${row.accountName} ${row.nextRunDate} ${row.direction}`
+      .toLowerCase()
+      .includes(scheduleQuery.trim().toLowerCase()),
+  );
+  const filteredReminders = reminders.filter((reminder) =>
+    `${reminder.title} ${reminder.dueDate} ${reminder.completed ? 'completed' : 'open'}`
+      .toLowerCase()
+      .includes(scheduleQuery.trim().toLowerCase()),
   );
 
   const formatMoney = useMemo(() => new Intl.NumberFormat(undefined, {
@@ -445,17 +472,24 @@ export function PersonalFinanceWorkspace() {
 
         {activeTab === 1 && (
           <>
+            <SearchFilter
+              label="Accounts, cards, and loans"
+              value={accountsQuery}
+              onChange={setAccountsQuery}
+              total={accounts.length + cards.length + loans.length}
+              visible={filteredPersonalAccounts.length + filteredCards.length + filteredLoans.length}
+            />
             <Box className="personal-finance-grid">
               <Paper className="personal-finance-panel" elevation={0}>
                 <Typography variant="subtitle1">Accounts</Typography>
                 <Stack className="personal-account-list">
-                  {accounts.map((account) => (
+                  {filteredPersonalAccounts.map((account) => (
                     <Box className="personal-account-row" key={account.id}>
                       <Box><strong>{account.name}</strong><span>{account.accountType === 'ASSET' ? 'Asset' : 'Liability'}</span></Box>
                       <strong>{formatMoney.format(account.balance)}</strong>
                     </Box>
                   ))}
-                  {!accounts.length && <Typography color="text.secondary">Add an account to begin tracking balances.</Typography>}
+                  {!filteredPersonalAccounts.length && <Typography color="text.secondary">{accounts.length ? 'No accounts match your search.' : 'Add an account to begin tracking balances.'}</Typography>}
                 </Stack>
                 <Box component="form" className="personal-form" onSubmit={createAccount}>
                   <TextField label="Account name" value={accountName} onChange={(event) => setAccountName(event.target.value)} required size="small" />
@@ -469,7 +503,7 @@ export function PersonalFinanceWorkspace() {
               <Paper className="personal-finance-panel" elevation={0}>
                 <Typography variant="subtitle1">Credit cards</Typography>
                 <Stack className="personal-account-list">
-                  {cards.map((card) => (
+                  {filteredCards.map((card) => (
                     <Box className="personal-account-row" key={card.id}>
                       <Box><strong>{card.displayName} ···· {card.lastFour}</strong>
                         <span>{card.issuer} · due day {card.paymentDueDay} · statement day {card.statementDay}</span>
@@ -477,7 +511,7 @@ export function PersonalFinanceWorkspace() {
                       </Box>
                     </Box>
                   ))}
-                  {!cards.length && <Typography color="text.secondary">Add a card using only its last four digits; never enter a full card number.</Typography>}
+                  {!filteredCards.length && <Typography color="text.secondary">{cards.length ? 'No cards match your search.' : 'Add a card using only its last four digits; never enter a full card number.'}</Typography>}
                 </Stack>
                 <Box component="form" className="personal-form" onSubmit={createCard}>
                   <TextField label="Card name" value={cardName} onChange={(event) => setCardName(event.target.value)} required size="small" />
@@ -513,7 +547,7 @@ export function PersonalFinanceWorkspace() {
                 </TextField>
               </Box>}
               <Stack className="personal-account-list">
-                {loans.map((loan) => (
+                {filteredLoans.map((loan) => (
                   <Box className="personal-account-row" key={loan.id}>
                     <Box><strong>{loan.name} · {loan.lender}</strong>
                       <span>{formatMoney.format(loan.outstandingPrincipal)} principal remaining · {loan.annualInterestRate}% APR</span>
@@ -523,7 +557,7 @@ export function PersonalFinanceWorkspace() {
                     {!loan.closed && <Button size="small" disabled={saving || !loanPaymentAccountId || !loan.nextPaymentDate || loan.nextPaymentDate > localDate()} onClick={() => recordLoanPayment(loan)}>Record due EMI</Button>}
                   </Box>
                 ))}
-                {!loans.length && <Typography color="text.secondary">Track a personal loan and record its EMIs when due.</Typography>}
+                {!filteredLoans.length && <Typography color="text.secondary">{loans.length ? 'No loans match your search.' : 'Track a personal loan and record its EMIs when due.'}</Typography>}
               </Stack>
             </Paper>
           </>
@@ -621,17 +655,23 @@ export function PersonalFinanceWorkspace() {
             <Paper className="personal-finance-panel" elevation={0}>
               <Box className="personal-panel-heading">
                 <Typography variant="subtitle1">Savings goals</Typography>
-                <Button size="small" variant="contained" startIcon={<Add />} onClick={() => setGoalDialogOpen(true)}>
-                  Create goal
-                </Button>
               </Box>
+              <SearchFilter
+                label="Savings goals"
+                value={goalsQuery}
+                onChange={setGoalsQuery}
+                total={goals.length}
+                visible={filteredGoals.length}
+                actions={<Button variant="contained" startIcon={<Add />} onClick={() => setGoalDialogOpen(true)}>Create goal</Button>}
+              />
               <Stack className="personal-account-list">
-                {goals.map((goal) => (
+                {filteredGoals.map((goal) => (
                   <Box className="personal-goal-row" key={goal.id}>
                     <Box><strong>{goal.name}</strong><span>{formatMoney.format(goal.savedAmount)} of {formatMoney.format(goal.targetAmount)}{goal.dueDate ? ` · ${goal.dueDate}` : ''}</span></Box>
                     <Button size="small" startIcon={<SavingsOutlined />} onClick={() => void addGoalSavings(goal)}>Add savings</Button>
                   </Box>
                 ))}
+                {!filteredGoals.length && <Typography color="text.secondary">{goals.length ? 'No savings goals match your search.' : 'Create a savings goal to start tracking progress.'}</Typography>}
               </Stack>
             </Paper>
           </Box>
@@ -655,8 +695,15 @@ export function PersonalFinanceWorkspace() {
                 <TextField label="Repeat every (months)" type="number" value={recurringInterval} onChange={(event) => setRecurringInterval(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 1, max: 120, step: 1 } }} />
                 <Button type="submit" variant="outlined" disabled={saving || !accounts.length}>Schedule transaction</Button>
               </Box>
+              <SearchFilter
+                label="Recurring transactions"
+                value={scheduleQuery}
+                onChange={setScheduleQuery}
+                total={recurringTransactions.length}
+                visible={filteredRecurringTransactions.length}
+              />
               <Stack className="personal-account-list">
-                {recurringTransactions.map((row) => (
+                {filteredRecurringTransactions.map((row) => (
                   <Box className="personal-account-row" key={row.id}>
                     <Box><strong>{row.description}</strong><span>{row.nextRunDate} · every {row.intervalMonths} month(s) · {row.accountName}</span></Box>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -667,7 +714,7 @@ export function PersonalFinanceWorkspace() {
                     </Stack>
                   </Box>
                 ))}
-                {!recurringTransactions.length && <Typography color="text.secondary">Set up recurring income or expenses to track due dates.</Typography>}
+                {!filteredRecurringTransactions.length && <Typography color="text.secondary">{recurringTransactions.length ? 'No recurring transactions match your search.' : 'Set up recurring income or expenses to track due dates.'}</Typography>}
               </Stack>
             </Paper>
             <Paper className="personal-finance-panel" elevation={0}>
@@ -677,8 +724,15 @@ export function PersonalFinanceWorkspace() {
                 <TextField label="Due date" type="date" value={reminderDate} onChange={(event) => setReminderDate(event.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
                 <Button type="submit" variant="outlined" disabled={saving}>Add reminder</Button>
               </Box>
+              <SearchFilter
+                label="Reminders"
+                value={scheduleQuery}
+                onChange={setScheduleQuery}
+                total={reminders.length}
+                visible={filteredReminders.length}
+              />
               <Stack className="personal-account-list">
-                {reminders.map((reminder) => (
+                {filteredReminders.map((reminder) => (
                   <Box className="personal-account-row" key={reminder.id}>
                     <Box><strong>{reminder.title}</strong><span>{reminder.dueDate}{reminder.dueDate < localDate() && !reminder.completed ? ' · overdue' : ''}</span></Box>
                     {!reminder.completed && <Button size="small" disabled={saving} onClick={() => {
@@ -687,7 +741,7 @@ export function PersonalFinanceWorkspace() {
                     {reminder.completed && <Typography color="text.secondary" variant="body2">Done</Typography>}
                   </Box>
                 ))}
-                {!reminders.length && <Typography color="text.secondary">Add reminders for upcoming personal finance tasks.</Typography>}
+                {!filteredReminders.length && <Typography color="text.secondary">{reminders.length ? 'No reminders match your search.' : 'Add reminders for upcoming personal finance tasks.'}</Typography>}
               </Stack>
             </Paper>
           </Box>

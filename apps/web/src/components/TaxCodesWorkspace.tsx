@@ -25,7 +25,7 @@ import {
   Typography,
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
-import { WorkspaceActions } from './WorkspaceActions';
+import { SearchFilter } from './SearchFilter';
 
 type TaxScope = 'SALES' | 'PURCHASE';
 type TaxCode = {
@@ -94,6 +94,7 @@ function localDate() {
 export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: string; currencyCode: string }) {
   const [page, setPage] = useState<TaxPage>('codes');
   const [taxCodes, setTaxCodes] = useState<TaxCode[]>([]);
+  const [taxCodeQuery, setTaxCodeQuery] = useState('');
   const [registerRows, setRegisterRows] = useState<TaxRegisterRow[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
@@ -217,7 +218,12 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
   }
 
   const registerPage = usePaginatedRows(registerRows);
-  const taxCodesPage = usePaginatedRows(taxCodes);
+  const filteredTaxCodes = taxCodes.filter((taxCode) =>
+    `${taxCode.code} ${taxCode.name} ${taxCode.scope} ${taxCode.rate} ${taxCode.accountCode} ${taxCode.accountName} ${taxCode.active ? 'active' : 'inactive'}`
+      .toLowerCase()
+      .includes(taxCodeQuery.trim().toLowerCase()),
+  );
+  const taxCodesPage = usePaginatedRows(filteredTaxCodes, taxCodeQuery);
 
   if (loading) {
     return <Box sx={{ display: 'grid', minHeight: 260, placeItems: 'center' }}><CircularProgress /></Box>;
@@ -237,9 +243,6 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
               : 'Review tax amounts from posted invoices, bills, credit notes, and returns.'}
           </Typography>
         </Box>
-        <WorkspaceActions>
-          {page === 'codes' && <Button variant="contained" startIcon={<Add />} onClick={openCreateDialog}>Add tax code</Button>}
-        </WorkspaceActions>
       </Box>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')} sx={{ mb: 2 }}>{notice}</Alert>}
@@ -249,6 +252,16 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
         <Tab id="tax-tab-register" aria-controls="tax-tabpanel" value="register" label="Tax register" />
       </Tabs>
       <Box role="tabpanel" id="tax-tabpanel" aria-labelledby={`tax-tab-${page}`} tabIndex={0}>
+      {page === 'codes' && (
+        <SearchFilter
+          label="Tax codes"
+          value={taxCodeQuery}
+          onChange={setTaxCodeQuery}
+          total={taxCodes.length}
+          visible={filteredTaxCodes.length}
+          actions={<Button variant="contained" startIcon={<Add />} onClick={openCreateDialog}>Add tax code</Button>}
+        />
+      )}
       {page === 'register' ? (
         <>
           <Paper className="dashboard-panel tax-register-filters" elevation={0}>
@@ -315,6 +328,7 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
                     <TableCell align="right"><Button size="small" onClick={() => openEditDialog(taxCode)}>Edit</Button></TableCell>
                   </TableRow>
                 ))}
+                {!filteredTaxCodes.length && <TableRow><TableCell colSpan={7}>{taxCodes.length ? 'No tax codes match your search.' : 'No tax codes configured yet.'}</TableCell></TableRow>}
               </TableBody>
               </Table>
             </TableContainer>

@@ -968,7 +968,8 @@ function Workspace({
             <span className="sidebar-link-label">Dashboard</span>
           </ButtonBase>
           {navigationGroups.map((group) => {
-            const selected = activeNavigationGroup?.title === group.title;
+            const selected = group.sections.some((section) => section === activeSection) ||
+              (activeSection === 'ledger' && group.title === 'Accounting');
             const Icon = group.icon;
             return (
               <ButtonBase

@@ -22,7 +22,7 @@ import {
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
-import { WorkspaceActions } from './WorkspaceActions';
+import { SearchFilter } from './SearchFilter';
 
 type Account = {
   id: string;
@@ -147,6 +147,8 @@ export function InventoryWorkspace({
   const [notice, setNotice] = useState('');
   const [transferFrom, setTransferFrom] = useState('');
   const [transferTo, setTransferTo] = useState('');
+  const [stockQuery, setStockQuery] = useState('');
+  const [itemQuery, setItemQuery] = useState('');
   const [adjustmentFrom, setAdjustmentFrom] = useState('');
   const [adjustmentTo, setAdjustmentTo] = useState('');
   const [movementFrom, setMovementFrom] = useState('');
@@ -334,8 +336,18 @@ export function InventoryWorkspace({
   const systemQuantity = adjustmentStock?.quantityOnHand ?? 0;
   const adjustmentIsGain = Number(adjustmentForm.countedQuantity) > systemQuantity;
   const adjustmentOffsetAccounts = adjustmentIsGain ? revenueAccounts : expenseAccounts;
-  const stockPage = usePaginatedRows(stock);
-  const itemPage = usePaginatedRows(items);
+  const filteredStock = stock.filter((row) =>
+    `${row.sku} ${row.itemName} ${row.warehouseCode} ${row.warehouseName}`
+      .toLowerCase()
+      .includes(stockQuery.trim().toLowerCase()),
+  );
+  const filteredItems = items.filter((item) =>
+    `${item.sku} ${item.name} ${item.unitOfMeasure} ${item.active ? 'active' : 'inactive'}`
+      .toLowerCase()
+      .includes(itemQuery.trim().toLowerCase()),
+  );
+  const stockPage = usePaginatedRows(filteredStock, stockQuery);
+  const itemPage = usePaginatedRows(filteredItems, itemQuery);
   const filteredTransfers = filterRowsByDateRange(transfers, (transfer) => transfer.transferDate, transferFrom, transferTo);
   const filteredAdjustments = filterRowsByDateRange(adjustments, (adjustment) => adjustment.adjustmentDate, adjustmentFrom, adjustmentTo);
   const filteredMovements = filterRowsByDateRange(movements, (movement) => movement.movementDate, movementFrom, movementTo);
@@ -357,12 +369,6 @@ export function InventoryWorkspace({
             Track stock across warehouses with moving weighted-average costing. Posted purchase bills receive stock; posted sales invoices issue it and record cost of goods sold.
           </Typography>
         </Box>
-        <WorkspaceActions>
-          <Box className="inventory-actions">
-            <Button variant="outlined" startIcon={<Add />} onClick={() => setWarehouseDialogOpen(true)}>Add warehouse</Button>
-            <Button variant="contained" startIcon={<Add />} onClick={() => setItemDialogOpen(true)}>Add item</Button>
-          </Box>
-        </WorkspaceActions>
       </Box>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')} sx={{ mb: 2 }}>{notice}</Alert>}
@@ -379,6 +385,14 @@ export function InventoryWorkspace({
             <Typography variant="body2" color="text.secondary">Quantities and current weighted-average value</Typography>
           </Box>
         </Box>
+        <SearchFilter
+          label="Stock"
+          value={stockQuery}
+          onChange={setStockQuery}
+          total={stock.length}
+          visible={filteredStock.length}
+          actions={<Button variant="outlined" startIcon={<Add />} onClick={() => setWarehouseDialogOpen(true)}>Add warehouse</Button>}
+        />
         <TableContainer>
           <Table size="small" aria-label="Warehouse transfers">
             <TableHead><TableRow><TableCell>SKU</TableCell><TableCell>Item</TableCell><TableCell>Warehouse</TableCell><TableCell align="right">On hand</TableCell><TableCell align="right">Avg. unit cost</TableCell><TableCell align="right">Value</TableCell></TableRow></TableHead>
@@ -392,7 +406,7 @@ export function InventoryWorkspace({
                   <TableCell align="right">{formatMoney(row.inventoryValue)}</TableCell>
                 </TableRow>
               ))}
-              {!stock.length && <TableRow><TableCell colSpan={6}>{items.length ? 'No stock movements yet. Post an inventory purchase bill to receive stock.' : 'Add an item and warehouse, then post a linked purchase bill to begin tracking stock.'}</TableCell></TableRow>}
+              {!filteredStock.length && <TableRow><TableCell colSpan={6}>{stock.length ? 'No stock entries match your search.' : items.length ? 'No stock movements yet. Post an inventory purchase bill to receive stock.' : 'Add an item and warehouse, then post a linked purchase bill to begin tracking stock.'}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </TableContainer>
@@ -405,6 +419,14 @@ export function InventoryWorkspace({
             <Typography variant="body2" color="text.secondary">Item master with linked revenue and inventory accounts</Typography>
           </Box>
         </Box>
+        <SearchFilter
+          label="Inventory items"
+          value={itemQuery}
+          onChange={setItemQuery}
+          total={items.length}
+          visible={filteredItems.length}
+          actions={<Button variant="contained" startIcon={<Add />} onClick={() => setItemDialogOpen(true)}>Add item</Button>}
+        />
         <TableContainer>
           <Table size="small" aria-label="Stock by warehouse">
             <TableHead><TableRow><TableCell>SKU</TableCell><TableCell>Item</TableCell><TableCell>Unit</TableCell><TableCell>Revenue account</TableCell><TableCell align="right">On hand</TableCell><TableCell align="right">Value</TableCell></TableRow></TableHead>
@@ -417,7 +439,7 @@ export function InventoryWorkspace({
                   <TableCell align="right">{formatMoney(item.inventoryValue)}</TableCell>
                 </TableRow>
               ))}
-              {!items.length && <TableRow><TableCell colSpan={6}>No inventory items yet.</TableCell></TableRow>}
+              {!filteredItems.length && <TableRow><TableCell colSpan={6}>{items.length ? 'No items match your search.' : 'No inventory items yet.'}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </TableContainer>

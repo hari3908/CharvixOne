@@ -24,7 +24,7 @@ import {
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
-import { WorkspaceActions } from './WorkspaceActions';
+import { SearchFilter } from './SearchFilter';
 
 type Account = { id: string; code: string; name: string; accountType: string; cashBank: boolean; active: boolean };
 type CostCentre = { id: string; code: string; name: string; active: boolean };
@@ -91,6 +91,7 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
   const [notice, setNotice] = useState('');
   const [runFrom, setRunFrom] = useState('');
   const [runTo, setRunTo] = useState('');
+  const [employeeQuery, setEmployeeQuery] = useState('');
   const [tab, setTab] = useState(0);
   const [dialog, setDialog] = useState<'employee' | 'run' | 'pay' | null>(null);
   const [employeeCode, setEmployeeCode] = useState('');
@@ -236,7 +237,12 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
 
   const filteredRuns = filterRowsByDateRange(runs, (run) => run.runDate, runFrom, runTo);
   const runsPage = usePaginatedRows(filteredRuns, `${runFrom}:${runTo}`);
-  const employeesPage = usePaginatedRows(employees);
+  const filteredEmployees = employees.filter((employee) =>
+    `${employee.code} ${employee.name} ${employee.costCentreCode ?? ''} ${employee.costCentreName ?? ''} ${employee.active ? 'active' : 'inactive'}`
+      .toLowerCase()
+      .includes(employeeQuery.trim().toLowerCase()),
+  );
+  const employeesPage = usePaginatedRows(filteredEmployees, employeeQuery);
 
   if (loading) return <Box className="accounting-loading"><CircularProgress size={26} /></Box>;
 
@@ -250,11 +256,6 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
             Manage employees, post gross pay and user-entered deductions, then record net payroll payment.
           </Typography>
         </Box>
-        <WorkspaceActions>
-          <Box className="payroll-actions">
-            {tab === 1 && <Button variant="outlined" startIcon={<PersonAddAlt1Outlined />} onClick={() => setDialog('employee')}>Add employee</Button>}
-          </Box>
-        </WorkspaceActions>
       </Box>
       <Alert severity="info">
         Jurisdiction-neutral workflow: deduction amounts are entered by your payroll administrator. Statutory tax calculations and filings are not provided.
@@ -286,7 +287,16 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
           <Box className="payroll-empty"><Typography variant="subtitle1">{runs.length ? 'No payroll runs in this date range' : 'No payroll runs yet'}</Typography>
             <Typography color="text.secondary">{runs.length ? 'Choose a different date range or clear the filter.' : 'Create an employee, then post a payroll run.'}</Typography></Box>)}
         {tab === 0 && runsPage.pagination}
-        {tab === 1 && <><TableContainer><Table size="small" aria-label="Payroll employees">
+        {tab === 1 && <>
+          <SearchFilter
+            label="Employees"
+            value={employeeQuery}
+            onChange={setEmployeeQuery}
+            total={employees.length}
+            visible={filteredEmployees.length}
+            actions={<Button variant="contained" startIcon={<PersonAddAlt1Outlined />} onClick={() => setDialog('employee')}>Add employee</Button>}
+          />
+          <TableContainer><Table size="small" aria-label="Payroll employees">
           <TableHead><TableRow><TableCell>Code</TableCell><TableCell>Employee</TableCell><TableCell>Cost centre</TableCell>
             <TableCell align="right">Monthly gross pay</TableCell><TableCell>Status</TableCell></TableRow></TableHead>
           <TableBody>{employeesPage.visibleRows.map((employee) => <TableRow key={employee.id}>
@@ -294,7 +304,9 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
             <TableCell>{employee.costCentreCode ? `${employee.costCentreCode} · ${employee.costCentreName}` : '—'}</TableCell>
             <TableCell align="right">{formatMoney.format(employee.monthlyGrossPay)}</TableCell>
             <TableCell>{employee.active ? 'active' : 'inactive'}</TableCell>
-          </TableRow>)}</TableBody></Table></TableContainer>
+          </TableRow>)}
+            {!filteredEmployees.length && <TableRow><TableCell colSpan={5}>{employees.length ? 'No employees match your search.' : 'No employees yet.'}</TableCell></TableRow>}
+          </TableBody></Table></TableContainer>
           {employeesPage.pagination}</>}
       </Paper>
 

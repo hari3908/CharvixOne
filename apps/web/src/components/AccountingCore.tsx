@@ -29,6 +29,7 @@ import {
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
 import { WorkspaceActions } from './WorkspaceActions';
+import { SearchFilter } from './SearchFilter';
 
 export type AccountingSection =
   | 'overview'
@@ -228,6 +229,7 @@ export function AccountingCore({
   const [periodNotice, setPeriodNotice] = useState('');
   const [journalFrom, setJournalFrom] = useState('');
   const [journalTo, setJournalTo] = useState('');
+  const [accountQuery, setAccountQuery] = useState('');
   const [saving, setSaving] = useState(false);
   const selectedAccount = accounts.find((account) => account.id === accountId);
 
@@ -284,7 +286,12 @@ export function AccountingCore({
               : section === 'periodClose'
                 ? 'Financial year close'
                 : selectedAccount?.name ?? 'Account ledger';
-  const accountsPage = usePaginatedRows(accounts);
+  const filteredAccounts = accounts.filter((account) =>
+    `${account.code} ${account.name} ${account.accountType} ${account.normalBalance} ${account.active ? 'active' : 'inactive'}`
+      .toLowerCase()
+      .includes(accountQuery.trim().toLowerCase()),
+  );
+  const accountsPage = usePaginatedRows(filteredAccounts, accountQuery);
   const filteredJournals = filterRowsByDateRange(journals, (journal) => journal.entryDate, journalFrom, journalTo);
   const journalsPage = usePaginatedRows(filteredJournals, `${journalFrom}:${journalTo}`);
 
@@ -311,7 +318,6 @@ export function AccountingCore({
         </Box>
         <WorkspaceActions>
           {section === 'ledger' && <Button className="accounting-back" startIcon={<ArrowBack />} onClick={onBackToAccounts}>Accounts</Button>}
-          {section === 'accounts' && <Button variant="contained" startIcon={<Add />} onClick={() => setAccountDialogOpen(true)}>Add account</Button>}
         </WorkspaceActions>
       </Box>
 
@@ -319,6 +325,16 @@ export function AccountingCore({
       {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
       {periodNotice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setPeriodNotice('')}>{periodNotice}</Alert>}
 
+      {section === 'accounts' && (
+        <SearchFilter
+          label="Accounts"
+          value={accountQuery}
+          onChange={setAccountQuery}
+          total={accounts.length}
+          visible={filteredAccounts.length}
+          actions={<Button variant="contained" startIcon={<Add />} onClick={() => setAccountDialogOpen(true)}>Add account</Button>}
+        />
+      )}
       {section === 'accounts' && (
         <Paper className="accounting-table-panel" elevation={0}>
           <TableContainer>
@@ -335,7 +351,7 @@ export function AccountingCore({
                     <TableCell align="right"><Button size="small" onClick={() => onOpenLedger(account.id)}>View</Button></TableCell>
                   </TableRow>
                 ))}
-                {!accounts.length && <TableRow><TableCell colSpan={6}>No accounts have been set up yet.</TableCell></TableRow>}
+                {!filteredAccounts.length && <TableRow><TableCell colSpan={6}>{accounts.length ? 'No accounts match your search.' : 'No accounts have been set up yet.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
@@ -460,7 +476,11 @@ export function AccountingCore({
 }
 
 function TrialBalanceTable({ rows, currencyCode }: { rows: TrialBalanceRow[]; currencyCode: string }) {
-  const rowsPage = usePaginatedRows(rows);
+  const [query, setQuery] = useState('');
+  const filteredRows = rows.filter((row) =>
+    `${row.code} ${row.name} ${row.accountType}`.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const rowsPage = usePaginatedRows(filteredRows, query);
   const totals = useMemo(() => rows.reduce(
     (result, row) => ({ debits: result.debits + row.debits, credits: result.credits + row.credits }),
     { debits: 0, credits: 0 },
@@ -468,6 +488,7 @@ function TrialBalanceTable({ rows, currencyCode }: { rows: TrialBalanceRow[]; cu
   const balanced = Math.abs(totals.debits - totals.credits) < 0.0001;
   return (
     <>
+      <SearchFilter label="Trial balance accounts" value={query} onChange={setQuery} total={rows.length} visible={filteredRows.length} />
       {!balanced && <Alert severity="error" sx={{ mb: 2 }}>The trial balance is out of balance. Do not rely on these totals until the issue is resolved.</Alert>}
       <Paper className="accounting-table-panel" elevation={0}>
         <TableContainer>
@@ -482,6 +503,7 @@ function TrialBalanceTable({ rows, currencyCode }: { rows: TrialBalanceRow[]; cu
                   <TableCell align="right">{money(Math.abs(row.balance), currencyCode)} {row.balance < 0 ? 'Cr' : 'Dr'}</TableCell>
                 </TableRow>
               ))}
+              {!filteredRows.length && <TableRow><TableCell colSpan={6}>No accounts match your search.</TableCell></TableRow>}
               <TableRow className="accounting-total-row">
                 <TableCell colSpan={3}>Totals</TableCell>
                 <TableCell align="right">{money(totals.debits, currencyCode)}</TableCell>
@@ -498,7 +520,13 @@ function TrialBalanceTable({ rows, currencyCode }: { rows: TrialBalanceRow[]; cu
 }
 
 function CashFlowTable({ report, currencyCode }: { report: CashFlowReport; currencyCode: string }) {
-  const months = usePaginatedRows(report.months);
+  const [query, setQuery] = useState('');
+  const filteredMonths = report.months.filter((month) =>
+    `${month.month} ${new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(new Date(`${month.month}-01T12:00:00`))}`
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
+  const months = usePaginatedRows(filteredMonths, query);
   const summary = [
     { title: 'Opening cash', amount: report.openingCash },
     { title: 'Cash inflows', amount: report.cashInflows },
@@ -517,6 +545,7 @@ function CashFlowTable({ report, currencyCode }: { report: CashFlowReport; curre
         ))}
       </Box>
       <Paper className="accounting-table-panel" elevation={0}>
+        <SearchFilter label="Cash flow months" value={query} onChange={setQuery} total={report.months.length} visible={filteredMonths.length} />
         <TableContainer>
           <Table size="small" aria-label="Cash flow by month">
             <TableHead><TableRow><TableCell>Month</TableCell><TableCell align="right">Cash inflows</TableCell><TableCell align="right">Cash outflows</TableCell><TableCell align="right">Net change</TableCell></TableRow></TableHead>
@@ -529,6 +558,7 @@ function CashFlowTable({ report, currencyCode }: { report: CashFlowReport; curre
                   <TableCell align="right">{money(month.netChange, currencyCode)}</TableCell>
                 </TableRow>
               ))}
+              {!filteredMonths.length && <TableRow><TableCell colSpan={4}>No months match your search.</TableCell></TableRow>}
               <TableRow className="accounting-total-row">
                 <TableCell>Total movement</TableCell>
                 <TableCell align="right">{money(report.cashInflows, currencyCode)}</TableCell>
@@ -686,43 +716,58 @@ function ReverseJournalDialog({
 }
 
 function ProfitAndLossTable({ report, currencyCode }: { report: ProfitAndLossReport; currencyCode: string }) {
-  const rows = usePaginatedRows([
+  const [query, setQuery] = useState('');
+  const allRows = [
     ...report.revenue.map((row) => ({ section: 'Revenue', row })),
     ...report.expenses.map((row) => ({ section: 'Expenses', row })),
-  ]);
+  ];
+  const filteredRows = allRows.filter(({ section, row }) =>
+    `${section} ${row.code} ${row.name}`.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const rows = usePaginatedRows(filteredRows, query);
   return (
-    <Paper className="accounting-table-panel" elevation={0}>
-      <TableContainer>
-        <Table size="small" aria-label="Profit and loss statement">
-          <TableHead><TableRow><TableCell>Account</TableCell><TableCell align="right">Amount</TableCell></TableRow></TableHead>
-          <TableBody>
-            {rows.visibleRows.map(({ section, row }, index) => (
-              <Fragment key={row.accountId}>
-                {(index === 0 || rows.visibleRows[index - 1].section !== section) && (
-                  <TableRow className="accounting-total-row"><TableCell colSpan={2}>{section}</TableCell></TableRow>
-                )}
-                <TableRow><TableCell><span className="account-code">{row.code}</span> · {row.name}</TableCell><TableCell align="right">{money(row.amount, currencyCode)}</TableCell></TableRow>
-              </Fragment>
-            ))}
-            <TableRow className="accounting-total-row"><TableCell>Total revenue</TableCell><TableCell align="right">{money(report.totalRevenue, currencyCode)}</TableCell></TableRow>
-            <TableRow className="accounting-total-row"><TableCell>Total expenses</TableCell><TableCell align="right">{money(report.totalExpenses, currencyCode)}</TableCell></TableRow>
-            <TableRow className="accounting-total-row"><TableCell>Net profit</TableCell><TableCell align="right">{money(report.netProfit, currencyCode)}</TableCell></TableRow>
-          </TableBody>
-        </Table>
-      </TableContainer>
-      {rows.pagination}
-    </Paper>
+    <>
+      <SearchFilter label="Profit and loss accounts" value={query} onChange={setQuery} total={allRows.length} visible={filteredRows.length} />
+      <Paper className="accounting-table-panel" elevation={0}>
+        <TableContainer>
+          <Table size="small" aria-label="Profit and loss statement">
+            <TableHead><TableRow><TableCell>Account</TableCell><TableCell align="right">Amount</TableCell></TableRow></TableHead>
+            <TableBody>
+              {rows.visibleRows.map(({ section, row }, index) => (
+                <Fragment key={row.accountId}>
+                  {(index === 0 || rows.visibleRows[index - 1].section !== section) && (
+                    <TableRow className="accounting-total-row"><TableCell colSpan={2}>{section}</TableCell></TableRow>
+                  )}
+                  <TableRow><TableCell><span className="account-code">{row.code}</span> · {row.name}</TableCell><TableCell align="right">{money(row.amount, currencyCode)}</TableCell></TableRow>
+                </Fragment>
+              ))}
+              {!filteredRows.length && <TableRow><TableCell colSpan={2}>No accounts match your search.</TableCell></TableRow>}
+              <TableRow className="accounting-total-row"><TableCell>Total revenue</TableCell><TableCell align="right">{money(report.totalRevenue, currencyCode)}</TableCell></TableRow>
+              <TableRow className="accounting-total-row"><TableCell>Total expenses</TableCell><TableCell align="right">{money(report.totalExpenses, currencyCode)}</TableCell></TableRow>
+              <TableRow className="accounting-total-row"><TableCell>Net profit</TableCell><TableCell align="right">{money(report.netProfit, currencyCode)}</TableCell></TableRow>
+            </TableBody>
+          </Table>
+        </TableContainer>
+        {rows.pagination}
+      </Paper>
+    </>
   );
 }
 
 function BalanceSheetTable({ report, currencyCode }: { report: BalanceSheetReport; currencyCode: string }) {
-  const rows = usePaginatedRows([
+  const [query, setQuery] = useState('');
+  const allRows = [
     ...report.assets.map((row) => ({ section: 'Assets', row })),
     ...report.liabilities.map((row) => ({ section: 'Liabilities', row })),
     ...report.equity.map((row) => ({ section: 'Equity', row })),
-  ]);
+  ];
+  const filteredRows = allRows.filter(({ section, row }) =>
+    `${section} ${row.code} ${row.name}`.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const rows = usePaginatedRows(filteredRows, query);
   return (
     <>
+      <SearchFilter label="Balance sheet accounts" value={query} onChange={setQuery} total={allRows.length} visible={filteredRows.length} />
       {!report.balanced && <Alert severity="error" sx={{ mb: 2 }}>The balance sheet is out of balance. Do not rely on these totals until the issue is resolved.</Alert>}
       <Paper className="accounting-table-panel" elevation={0}>
         <TableContainer>
@@ -737,6 +782,7 @@ function BalanceSheetTable({ report, currencyCode }: { report: BalanceSheetRepor
                   <TableRow><TableCell><span className="account-code">{row.code}</span> · {row.name}</TableCell><TableCell align="right">{money(row.amount, currencyCode)}</TableCell></TableRow>
                 </Fragment>
               ))}
+              {!filteredRows.length && <TableRow><TableCell colSpan={2}>No accounts match your search.</TableCell></TableRow>}
               <TableRow className="accounting-total-row"><TableCell>Total assets</TableCell><TableCell align="right">{money(report.totalAssets, currencyCode)}</TableCell></TableRow>
               <TableRow><TableCell>Accumulated earnings</TableCell><TableCell align="right">{money(report.accumulatedEarnings, currencyCode)}</TableCell></TableRow>
               <TableRow className="accounting-total-row"><TableCell>Total liabilities and equity</TableCell><TableCell align="right">{money(report.totalLiabilitiesAndEquity, currencyCode)}</TableCell></TableRow>

@@ -23,6 +23,7 @@ import {
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
 import { WorkspaceActions } from './WorkspaceActions';
+import { SearchFilter } from './SearchFilter';
 
 type BankAccount = {
   id: string;
@@ -102,6 +103,7 @@ export function BankingWorkspace({
   currencyCode: string;
 }) {
   const [accounts, setAccounts] = useState<BankAccount[]>([]);
+  const [accountQuery, setAccountQuery] = useState('');
   const [chartAccounts, setChartAccounts] = useState<Account[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState('');
   const [statementLines, setStatementLines] = useState<StatementLine[]>([]);
@@ -280,6 +282,11 @@ export function BankingWorkspace({
   }
 
   const selectedAccount = accounts.find((account) => account.id === selectedAccountId);
+  const filteredAccounts = accounts.filter((account) =>
+    `${account.displayName} ${account.accountCode} ${account.accountName} ${account.accountLastFour}`
+      .toLowerCase()
+      .includes(accountQuery.trim().toLowerCase()),
+  );
   const pendingCount = statementLines.filter((line) => !line.reconciled).length;
   const filteredStatementLines = filterRowsByDateRange(
     statementLines, (line) => line.transactionDate, dateFrom, dateTo,
@@ -309,7 +316,7 @@ export function BankingWorkspace({
         </Box>
         <WorkspaceActions>
           <Box className="banking-actions">
-            <Button variant="outlined" startIcon={<Add />} onClick={() => setAccountDialog(true)}>Add bank account</Button>
+            {!accounts.length && <Button variant="outlined" startIcon={<Add />} onClick={() => setAccountDialog(true)}>Add bank account</Button>}
           </Box>
         </WorkspaceActions>
       </Box>
@@ -323,8 +330,16 @@ export function BankingWorkspace({
         </Paper>
       ) : (
         <>
+          <SearchFilter
+            label="Bank accounts"
+            value={accountQuery}
+            onChange={setAccountQuery}
+            total={accounts.length}
+            visible={filteredAccounts.length}
+            actions={<Button variant="contained" startIcon={<Add />} onClick={() => setAccountDialog(true)}>Add bank account</Button>}
+          />
           <Box className="banking-account-list">
-            {accounts.map((account) => (
+            {filteredAccounts.map((account) => (
               <Button
                 key={account.id}
                 className={`banking-account-card${selectedAccountId === account.id ? ' selected' : ''}`}
@@ -338,6 +353,7 @@ export function BankingWorkspace({
                 <span>{account.reconciledCount}/{account.statementLineCount} matched</span>
               </Button>
             ))}
+            {!filteredAccounts.length && <Typography color="text.secondary">No bank accounts match your search.</Typography>}
           </Box>
           <Paper className="dashboard-panel banking-table-panel" elevation={0}>
             <Box className="panel-heading">

@@ -23,7 +23,7 @@ import {
   Typography,
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
-import { WorkspaceActions } from './WorkspaceActions';
+import { SearchFilter } from './SearchFilter';
 
 type CostCentre = { id: string; code: string; name: string; active: boolean };
 type Project = {
@@ -88,6 +88,7 @@ export function ProjectAccountingWorkspace({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [tab, setTab] = useState(0);
+  const [query, setQuery] = useState('');
   const [dialog, setDialog] = useState<'centre' | 'project' | null>(null);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
@@ -162,9 +163,25 @@ export function ProjectAccountingWorkspace({
     }
   }
 
-  const allocationsPage = usePaginatedRows(allocations);
-  const projectsPage = usePaginatedRows(projects);
-  const centresPage = usePaginatedRows(centres);
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredAllocations = allocations.filter((row) =>
+    `${row.costCentreCode} ${row.costCentreName} ${row.projectCode ?? ''} ${row.projectName ?? ''} ${row.accountType}`
+      .toLowerCase()
+      .includes(normalizedQuery),
+  );
+  const filteredProjects = projects.filter((project) =>
+    `${project.code} ${project.name} ${project.costCentreCode ?? ''} ${project.costCentreName ?? ''} ${project.status}`
+      .toLowerCase()
+      .includes(normalizedQuery),
+  );
+  const filteredCentres = centres.filter((centre) =>
+    `${centre.code} ${centre.name} ${centre.active ? 'active' : 'inactive'}`
+      .toLowerCase()
+      .includes(normalizedQuery),
+  );
+  const allocationsPage = usePaginatedRows(filteredAllocations, query);
+  const projectsPage = usePaginatedRows(filteredProjects, query);
+  const centresPage = usePaginatedRows(filteredCentres, query);
 
   if (loading) return <Box className="accounting-loading"><CircularProgress size={26} /></Box>;
 
@@ -178,12 +195,6 @@ export function ProjectAccountingWorkspace({
             Track journal activity by team, department, or project. Allocate individual journal lines when posting.
           </Typography>
         </Box>
-        <WorkspaceActions>
-          <Box className="project-accounting-actions">
-            <Button variant="outlined" startIcon={<Add />} onClick={() => setDialog('centre')}>Cost centre</Button>
-            <Button variant="contained" startIcon={<Add />} onClick={() => setDialog('project')}>Project</Button>
-          </Box>
-        </WorkspaceActions>
       </Box>
 
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
@@ -195,6 +206,24 @@ export function ProjectAccountingWorkspace({
           <Tab label={`Projects (${projects.length})`} />
           <Tab label={`Cost centres (${centres.length})`} />
         </Tabs>
+        {tab === 0 && (
+          <SearchFilter label="Project allocations" value={query} onChange={setQuery}
+            total={allocations.length} visible={filteredAllocations.length}
+            actions={<Box className="project-accounting-actions">
+              <Button variant="outlined" startIcon={<Add />} onClick={() => setDialog('centre')}>Cost centre</Button>
+              <Button variant="contained" startIcon={<Add />} onClick={() => setDialog('project')}>Project</Button>
+            </Box>} />
+        )}
+        {tab === 1 && (
+          <SearchFilter label="Projects" value={query} onChange={setQuery}
+            total={projects.length} visible={filteredProjects.length}
+            actions={<Button variant="contained" startIcon={<Add />} onClick={() => setDialog('project')}>Project</Button>} />
+        )}
+        {tab === 2 && (
+          <SearchFilter label="Cost centres" value={query} onChange={setQuery}
+            total={centres.length} visible={filteredCentres.length}
+            actions={<Button variant="contained" startIcon={<Add />} onClick={() => setDialog('centre')}>Cost centre</Button>} />
+        )}
         {tab === 0 && (
           allocations.length ? (
             <>
@@ -211,7 +240,9 @@ export function ProjectAccountingWorkspace({
                     <TableCell>{row.accountType.toLowerCase()}</TableCell>
                     <TableCell align="right">{formatMoney.format(row.amount)}</TableCell>
                   </TableRow>
-                ))}</TableBody>
+                ))}
+                  {!filteredAllocations.length && <TableRow><TableCell colSpan={4}>No allocations match your search.</TableCell></TableRow>}
+                </TableBody>
                 </Table>
               </TableContainer>
               {allocationsPage.pagination}
@@ -234,13 +265,17 @@ export function ProjectAccountingWorkspace({
             <TableCell>{project.startsOn ?? '—'}</TableCell><TableCell>{project.endsOn ?? '—'}</TableCell>
             <TableCell>{project.status.toLowerCase()}</TableCell>
           </TableRow>
-        ))}</TableBody></Table></TableContainer>{projectsPage.pagination}</>}
+        ))}
+            {!filteredProjects.length && <TableRow><TableCell colSpan={6}>No projects match your search.</TableCell></TableRow>}
+        </TableBody></Table></TableContainer>{projectsPage.pagination}</>}
         {tab === 2 && <><TableContainer><Table size="small" aria-label="Cost centres"><TableHead><TableRow>
           <TableCell>Code</TableCell><TableCell>Name</TableCell><TableCell>Status</TableCell>
         </TableRow></TableHead><TableBody>{centresPage.visibleRows.map((centre) => (
           <TableRow key={centre.id}><TableCell>{centre.code}</TableCell><TableCell>{centre.name}</TableCell>
             <TableCell>{centre.active ? 'active' : 'inactive'}</TableCell></TableRow>
-        ))}</TableBody></Table></TableContainer>{centresPage.pagination}</>}
+        ))}
+          {!filteredCentres.length && <TableRow><TableCell colSpan={3}>No cost centres match your search.</TableCell></TableRow>}
+        </TableBody></Table></TableContainer>{centresPage.pagination}</>}
       </Paper>
 
       <Dialog open={dialog !== null} onClose={() => { if (!saving) closeDialog(); }} fullWidth maxWidth="sm">

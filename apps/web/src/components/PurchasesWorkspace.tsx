@@ -24,6 +24,7 @@ import {
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { SearchFilter } from './SearchFilter';
 
 type Supplier = {
   id: string;
@@ -165,6 +166,7 @@ export function PurchasesWorkspace({
   const [notice, setNotice] = useState('');
   const [rangeFrom, setRangeFrom] = useState('');
   const [rangeTo, setRangeTo] = useState('');
+  const [supplierQuery, setSupplierQuery] = useState('');
   const [supplierDialog, setSupplierDialog] = useState(false);
   const [billDialog, setBillDialog] = useState(false);
   const [orderDialog, setOrderDialog] = useState(false);
@@ -415,7 +417,12 @@ export function PurchasesWorkspace({
     }
   }
 
-  const supplierPage = usePaginatedRows(suppliers);
+  const filteredSuppliers = suppliers.filter((supplier) =>
+    `${supplier.name} ${supplier.email ?? ''} ${supplier.phone ?? ''} ${supplier.billingAddress ?? ''} ${supplier.active ? 'active' : 'inactive'}`
+      .toLowerCase()
+      .includes(supplierQuery.trim().toLowerCase()),
+  );
+  const supplierPage = usePaginatedRows(filteredSuppliers, supplierQuery);
   const filteredOrders = filterRowsByDateRange(purchaseOrders, (row) => row.orderedOn, rangeFrom, rangeTo);
   const filteredReturns = filterRowsByDateRange(purchaseReturns, (row) => row.returnedOn, rangeFrom, rangeTo);
   const filteredPayables = filterRowsByDateRange(payables, (row) => row.dueDate, rangeFrom, rangeTo);
@@ -443,17 +450,17 @@ export function PurchasesWorkspace({
           <Tab id="purchases-tab-orders" aria-controls="purchases-tabpanel" value="orders" label="Orders" />
           <Tab id="purchases-tab-returns" aria-controls="purchases-tabpanel" value="returns" label="Returns" />
         </Tabs>
-        <Box className="purchases-actions">
-          {page === 'suppliers' && (
-            <Button variant="contained" startIcon={<Add />} onClick={() => {
-              setError('');
-              setSupplierDialog(true);
-            }}>
-              Add supplier
-            </Button>
-          )}
-        </Box>
       </Box>
+      {page === 'suppliers' && (
+        <SearchFilter
+          label="Suppliers"
+          value={supplierQuery}
+          onChange={setSupplierQuery}
+          total={suppliers.length}
+          visible={filteredSuppliers.length}
+          actions={<Button variant="contained" startIcon={<Add />} onClick={() => { setError(''); setSupplierDialog(true); }}>Add supplier</Button>}
+        />
+      )}
       {page === 'orders' && <DateRangeFilter label="Purchase orders" from={rangeFrom} to={rangeTo}
         onFromChange={setRangeFrom} onToChange={setRangeTo} total={purchaseOrders.length} visible={filteredOrders.length}
         actions={<Button variant="contained" startIcon={<Add />} onClick={() => { setError(''); setOrderDialog(true); }}>New order</Button>} />}
@@ -477,7 +484,7 @@ export function PurchasesWorkspace({
                     <TableCell>{supplier.phone || '—'}</TableCell><TableCell>{supplier.active ? 'Active' : 'Inactive'}</TableCell>
                   </TableRow>
                 ))}
-                {!suppliers.length && <TableRow><TableCell colSpan={4}>No suppliers yet.</TableCell></TableRow>}
+                {!filteredSuppliers.length && <TableRow><TableCell colSpan={4}>{suppliers.length ? 'No suppliers match your search.' : 'No suppliers yet.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>

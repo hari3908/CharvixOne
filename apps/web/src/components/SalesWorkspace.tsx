@@ -22,7 +22,7 @@ import {
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
-import { WorkspaceActions } from './WorkspaceActions';
+import { SearchFilter } from './SearchFilter';
 
 export type SalesSection = 'customers' | 'invoices' | 'receivables' | 'quotes' | 'recurring' | 'advances';
 
@@ -188,7 +188,13 @@ export function SalesWorkspace({
   const [historyInvoice, setHistoryInvoice] = useState<Invoice | null>(null);
   const [rangeFrom, setRangeFrom] = useState('');
   const [rangeTo, setRangeTo] = useState('');
-  const customerPage = usePaginatedRows(customers);
+  const [customerQuery, setCustomerQuery] = useState('');
+  const filteredCustomers = customers.filter((customer) =>
+    `${customer.name} ${customer.email ?? ''} ${customer.phone ?? ''} ${customer.billingAddress ?? ''} ${customer.active ? 'active' : 'inactive'}`
+      .toLowerCase()
+      .includes(customerQuery.trim().toLowerCase()),
+  );
+  const customerPage = usePaginatedRows(filteredCustomers, customerQuery);
   const filteredInvoices = filterRowsByDateRange(invoices, (row) => row.issueDate, rangeFrom, rangeTo);
   const filteredReceivables = filterRowsByDateRange(receivables, (row) => row.issueDate, rangeFrom, rangeTo);
   const filteredQuotes = filterRowsByDateRange(quotes, (row) => row.issuedOn, rangeFrom, rangeTo);
@@ -346,13 +352,6 @@ export function SalesWorkspace({
           <Typography component="h1">{title}</Typography>
           <Typography color="text.secondary">{subtitle}</Typography>
         </Box>
-        <WorkspaceActions>
-          {section === 'customers' && (
-            <Button variant="contained" startIcon={<Add />} onClick={() => setCustomerDialogOpen(true)}>
-              Add customer
-            </Button>
-          )}
-        </WorkspaceActions>
       </Box>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -381,6 +380,16 @@ export function SalesWorkspace({
         <DateRangeFilter label="Receivables" from={rangeFrom} to={rangeTo}
           onFromChange={setRangeFrom} onToChange={setRangeTo} total={receivables.length} visible={filteredReceivables.length} />
       )}
+      {section === 'customers' && !loading && (
+        <SearchFilter
+          label="Customers"
+          value={customerQuery}
+          onChange={setCustomerQuery}
+          total={customers.length}
+          visible={filteredCustomers.length}
+          actions={<Button variant="contained" startIcon={<Add />} onClick={() => setCustomerDialogOpen(true)}>Add customer</Button>}
+        />
+      )}
       {loading ? (
         <Box className="accounting-loading"><CircularProgress size={26} /></Box>
       ) : section === 'customers' ? (
@@ -397,7 +406,7 @@ export function SalesWorkspace({
                     <TableCell>{customer.active ? 'Active' : 'Inactive'}</TableCell>
                   </TableRow>
                 ))}
-                {!customers.length && <TableRow><TableCell colSpan={4}>No customers yet. Add a customer to start invoicing.</TableCell></TableRow>}
+                {!filteredCustomers.length && <TableRow><TableCell colSpan={4}>{customers.length ? 'No customers match this search.' : 'No customers yet. Add a customer to start invoicing.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
