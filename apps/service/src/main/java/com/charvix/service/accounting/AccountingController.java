@@ -87,7 +87,8 @@ public class AccountingController {
                         body.description(),
                         body.lines().stream()
                                 .map(line -> new AccountingService.CreateJournalLine(
-                                        line.accountId(), line.description(), line.debit(), line.credit()
+                                        line.accountId(), line.description(), line.debit(), line.credit(),
+                                        line.costCentreId(), line.projectId()
                                 ))
                                 .toList()
                 )
@@ -191,7 +192,9 @@ public class AccountingController {
             @NotBlank String accountId,
             @Size(max = 240) String description,
             @NotNull @DecimalMin("0.0000") @Digits(integer = 15, fraction = 4) BigDecimal debit,
-            @NotNull @DecimalMin("0.0000") @Digits(integer = 15, fraction = 4) BigDecimal credit
+            @NotNull @DecimalMin("0.0000") @Digits(integer = 15, fraction = 4) BigDecimal credit,
+            @Size(max = 36) String costCentreId,
+            @Size(max = 36) String projectId
     ) {}
 }
 

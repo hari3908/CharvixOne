@@ -6,6 +6,7 @@
     "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1",
     "build": "mvnw.cmd -q -DskipTests package",
     "test": "mvnw.cmd test",
-    "migrate": "powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 -Task migrate"
+    "migrate": "powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 -Task migrate",
+    "seed:samples": "node scripts/seed-sample-data.mjs"
   }
 }

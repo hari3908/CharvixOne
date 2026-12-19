@@ -26,9 +26,12 @@ public class AccountingService {
             new DefaultAccount("1100", "Accounts receivable", "ASSET", false),
             new DefaultAccount("1200", "Inventory", "ASSET", false),
             new DefaultAccount("1500", "Equipment", "ASSET", false),
+            new DefaultAccount("1590", "Accumulated depreciation", "ASSET", false),
             new DefaultAccount("2000", "Accounts payable", "LIABILITY", false),
             new DefaultAccount("2100", "Tax payable", "LIABILITY", false),
             new DefaultAccount("2200", "Business loans", "LIABILITY", false),
+            new DefaultAccount("2300", "Wages payable", "LIABILITY", false),
+            new DefaultAccount("2310", "Payroll deductions payable", "LIABILITY", false),
             new DefaultAccount("3000", "Owner's equity", "EQUITY", false),
             new DefaultAccount("3100", "Retained earnings", "EQUITY", false),
             new DefaultAccount("4000", "Sales revenue", "REVENUE", false),
@@ -38,6 +41,7 @@ public class AccountingService {
             new DefaultAccount("6100", "Wages expense", "EXPENSE", false),
             new DefaultAccount("6200", "Utilities expense", "EXPENSE", false),
             new DefaultAccount("6300", "Office expense", "EXPENSE", false),
+            new DefaultAccount("6310", "Depreciation expense", "EXPENSE", false),
             new DefaultAccount("6400", "Bank fees", "EXPENSE", false)
     );
 
@@ -167,6 +171,29 @@ public class AccountingService {
             if (activeAccount == null || activeAccount != 1) {
                 throw new AccountingConflictException("Select active accounts from this company for every journal line.");
             }
+            if (line.costCentreId() != null && !line.costCentreId().isBlank()) {
+                Integer activeCostCentre = jdbc.queryForObject("""
+                        SELECT COUNT(*) FROM charvix_one.cost_centres
+                        WHERE id = ? AND company_id = ? AND is_active = TRUE
+                        """, Integer.class, line.costCentreId(), companyId);
+                if (activeCostCentre == null || activeCostCentre != 1) {
+                    throw new AccountingConflictException("Choose an active cost centre from this company.");
+                }
+            }
+            if (line.projectId() != null && !line.projectId().isBlank()) {
+                List<String> projectCostCentres = jdbc.query("""
+                        SELECT cost_centre_id FROM charvix_one.projects
+                        WHERE id = ? AND company_id = ? AND status = 'ACTIVE'
+                        """, (result, row) -> result.getString("cost_centre_id"), line.projectId(), companyId);
+                if (projectCostCentres.isEmpty()) {
+                    throw new AccountingConflictException("Choose an active project from this company.");
+                }
+                String projectCostCentreId = projectCostCentres.getFirst();
+                if (projectCostCentreId != null && line.costCentreId() != null &&
+                        !line.costCentreId().isBlank() && !projectCostCentreId.equals(line.costCentreId())) {
+                    throw new AccountingConflictException("The selected project belongs to a different cost centre.");
+                }
+            }
         }
         if (debitTotal.signum() <= 0 || debitTotal.compareTo(creditTotal) != 0) {
             throw new AccountingConflictException("Total debits must equal total credits and be greater than zero.");
@@ -189,8 +216,8 @@ public class AccountingService {
         for (CreateJournalLine line : request.lines()) {
             jdbc.update("""
                     INSERT INTO charvix_one.journal_lines
-                        (id, company_id, journal_entry_id, account_id, description, debit, credit)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                        (id, company_id, journal_entry_id, account_id, description, debit, credit, cost_centre_id, project_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     UUID.randomUUID().toString(),
                     companyId,
@@ -198,7 +225,9 @@ public class AccountingService {
                     line.accountId(),
                     line.description() == null || line.description().isBlank() ? null : line.description().trim(),
                     amount(line.debit()),
-                    amount(line.credit())
+                    amount(line.credit()),
+                    line.costCentreId() == null || line.costCentreId().isBlank() ? null : line.costCentreId(),
+                    line.projectId() == null || line.projectId().isBlank() ? null : line.projectId()
             );
         }
         writeAudit(companyId, user.getId(), "journal.posted", Map.of(
@@ -474,6 +503,19 @@ public class AccountingService {
                     "Sales document journals must be corrected through sales workflows."
             );
         }
+        Integer purchaseDocumentCount = jdbc.queryForObject("""
+                SELECT
+                    (SELECT COUNT(*) FROM charvix_one.purchase_bills
+                     WHERE journal_entry_id = ? AND company_id = ?)
+                    +
+                    (SELECT COUNT(*) FROM charvix_one.purchase_payments
+                     WHERE journal_entry_id = ? AND company_id = ?)
+                """, Integer.class, source.id(), companyId, source.id(), companyId);
+        if (purchaseDocumentCount != null && purchaseDocumentCount > 0) {
+            throw new AccountingConflictException(
+                    "Purchase document journals must be corrected through purchase workflows."
+            );
+        }
         Integer alreadyReversed = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM charvix_one.journal_entries WHERE reversal_of_id = ?",
                 Integer.class,
@@ -484,7 +526,7 @@ public class AccountingService {
         }
 
         List<CreateJournalLine> sourceLines = jdbc.query("""
-                SELECT account_id, description, debit, credit
+                SELECT account_id, description, debit, credit, cost_centre_id, project_id
                 FROM charvix_one.journal_lines
                 WHERE journal_entry_id = ? AND company_id = ?
                 ORDER BY created_at, id
@@ -493,7 +535,9 @@ public class AccountingService {
                         result.getString("account_id"),
                         result.getString("description"),
                         result.getBigDecimal("credit"),
-                        result.getBigDecimal("debit")
+                        result.getBigDecimal("debit"),
+                        result.getString("cost_centre_id"),
+                        result.getString("project_id")
                 ),
                 source.id(), companyId
         );
@@ -519,14 +563,14 @@ public class AccountingService {
         for (CreateJournalLine line : sourceLines) {
             jdbc.update("""
                     INSERT INTO charvix_one.journal_lines
-                        (id, company_id, journal_entry_id, account_id, description, debit, credit)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                        (id, company_id, journal_entry_id, account_id, description, debit, credit, cost_centre_id, project_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     UUID.randomUUID().toString(), companyId, reversalId, line.accountId(),
                     truncate(line.description() == null
                             ? "Reversal of " + source.reference()
                             : "Reversal: " + line.description(), 240),
-                    line.debit(), line.credit()
+                    line.debit(), line.credit(), line.costCentreId(), line.projectId()
             );
             total = total.add(line.debit());
         }
@@ -852,7 +896,14 @@ public class AccountingService {
 
     public record CreateAccountRequest(String code, String name, String accountType, Boolean isCashBank) {}
     public record CreateJournalRequest(String reference, LocalDate entryDate, String description, List<CreateJournalLine> lines) {}
-    public record CreateJournalLine(String accountId, String description, BigDecimal debit, BigDecimal credit) {}
+    public record CreateJournalLine(
+            String accountId, String description, BigDecimal debit, BigDecimal credit,
+            String costCentreId, String projectId
+    ) {
+        public CreateJournalLine(String accountId, String description, BigDecimal debit, BigDecimal credit) {
+            this(accountId, description, debit, credit, null, null);
+        }
+    }
     public record ReverseJournalRequest(LocalDate reversalDate, String reason) {}
     public record AccountSummary(String id, String code, String name, String accountType, String normalBalance,
                                  boolean cashBank, boolean system, boolean active) {}

@@ -1,6 +1,6 @@
 # Legacy workspace onboarding
 
-**Status:** Retired from the active application. This document describes the former Node/Express onboarding prototype. The fresh application starts with generic email/password login and registration; company setup and tenant membership are planned later in `PRODUCT-ROADMAP.md`. Existing tables are retained and are not automatically migrated or deleted.
+**Status:** Retired from the active application. This document describes the former Node/Express onboarding prototype. The current Spring Boot application provides email/password authentication, company setup, and company membership; do not use the legacy onboarding endpoints described below. Existing tables are retained and are not automatically migrated or deleted.
 
 The onboarding experience is an original Charvix One workflow informed by the steps in `app documentaion.docx`. The document is used as a process reference only; its logos, screenshots, illustrations, and wording are not used in the product.
 
@@ -26,7 +26,7 @@ Migration `apps/api/migrations/002_onboarding.sql` creates:
 - `onboarding_events`: append-only user-specific records for saved profiles, verification, activation, skipped or saved invitations, and app launches.
 - `onboarding_invitations`: teammate details entered during setup.
 
-The API is database-driver compatible with the existing PostgreSQL pool and migration runner. The app uses `DATABASE_URL`; Supabase is the current PostgreSQL host, not a requirement of the onboarding data model.
+The former API used `DATABASE_URL` with PostgreSQL. Local development for the active service uses the installed PostgreSQL server; hosted PostgreSQL providers are configurable and are not tied to this retired onboarding model.
 
 Authenticated routes:
 

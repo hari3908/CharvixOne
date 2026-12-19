@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "CharvixOne Finance Workspace",
+  "short_name": "CharvixOne",
+  "description": "A responsive workspace for business accounting and personal finance.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fffaf6",
+  "theme_color": "#fffaf6",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -35,7 +35,7 @@ class AccountingControllerTest {
 
         mockMvc.perform(get("/v1/companies/{companyId}/accounts", workspace.companyId()).cookie(workspace.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(18))
+                .andExpect(jsonPath("$.length()").value(22))
                 .andExpect(jsonPath("$[0].code").value("1000"))
                 .andExpect(jsonPath("$[0].cashBank").value(true))
                 .andExpect(jsonPath("$[0].system").value(true));
@@ -212,12 +212,12 @@ class AccountingControllerTest {
         mockMvc.perform(post("/v1/companies/{companyId}/accounts/initialize", workspace.companyId())
                         .cookie(workspace.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(18));
+                .andExpect(jsonPath("$.length()").value(22));
 
         mockMvc.perform(post("/v1/companies/{companyId}/accounts/initialize", workspace.companyId())
                         .cookie(workspace.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(18));
+                .andExpect(jsonPath("$.length()").value(22));
     }
 
     @Test

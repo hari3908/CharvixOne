@@ -1,6 +1,6 @@
 # Accounting blueprint
 
-**Status:** Phase 3 accounting core and the Phase 4 sales/receivables MVP are complete. Sales includes customers, quotes and conversion, posted invoices, recurring invoice schedules, receipts/refunds, credit notes, customer advances/applications, and open receivables. Tax calculation and richer sales reporting are deferred. This document replaces the earlier two-account bookkeeping prototype notes. The requirements source is `Accounting application design.pdf`; the active phase sequence and chosen architecture are in `PRODUCT-ROADMAP.md`.
+**Status:** The accounting core and finance MVP are implemented. Sales includes quotes/conversion, tax-exclusive invoices, recurring schedules, receipts/refunds, credit notes, advances, receivables, and a tax register. Purchasing includes suppliers, orders linked to bills, payments, supplier returns, payables, and a purchase tax register. Banking supports manual/CSV statement imports, exact-amount reconciliation, and duplicate-file protection. Company tax codes/rates post to configured ledger accounts. Tax filing, e-invoicing, and statutory submissions are excluded. This document replaces the earlier two-account bookkeeping prototype notes. The requirements source is `Accounting application design.pdf`; the active phase sequence and chosen architecture are in `PRODUCT-ROADMAP.md`.
 
 ## Full accounting design scope
 
@@ -12,7 +12,7 @@
 
 ## Delivery order
 
-The accounting engine and reports are Phase 3. The Phase 4 sales/receivables MVP is complete; purchasing/vendors/banking follow in Phase 5, and GST/TDS workflows in Phase 6. Inventory, fixed assets, budgets, project accounting, payroll, and personal finance follow in later phases. The UI must not present placeholder prototype data as posted financial activity.
+The accounting engine and core reports are implemented. Sales, purchasing, banking, configurable tax, inventory, fixed assets and disposals, budgets, project/cost-centre accounting, jurisdiction-neutral payroll, and a user-isolated personal-finance MVP are delivered. Tax registers summarize posted invoices/bills and credit/return reversals for a selected date range; they are preparation reports, not filing outputs. Inventory purchase lines debit the configured inventory asset account, and inventory sales lines post moving weighted-average cost to cost of goods sold. Credit-card tracking, personal transaction CSV import/export, recurring transactions, and reminders are implemented. Loans/EMIs, account-level imports/exports, tenant administration, approvals, and statutory tax submissions remain planned or provider-dependent. The UI must not present placeholder prototype data as posted financial activity.
 
 ## Delivered foundation
 
@@ -25,7 +25,9 @@ The accounting engine and reports are Phase 3. The Phase 4 sales/receivables MVP
 - Financial-year close is allowed only after the year ends. It checks the period totals, transfers the income/expense balances to retained earnings, marks the year closed, and opens the next year in one transaction. Balance-sheet accounts and account ledgers carry their cumulative balances forward.
 - Revenue, expenses, net profit, and cash/bank dashboard totals are calculated from posted ledger lines; no sample financial activity is inserted.
 - All accounting routes enforce a valid session and active company membership. Each posting is transactional and creates an audit event.
-- Phase 4 sales documents are company-scoped and use tenant-aware foreign keys. Quotes can be sent, accepted, and converted into invoices; recurring templates issue invoices on demand. Invoices post receivables against selected revenue accounts; receipts post cash/bank debits and receivables credits; refunds, credit notes, and customer advance applications update the balance with their own journal/document records. Partial balances, refund limits, advance ownership, and payment limits are enforced transactionally. Generic journal reversal is prevented for sales-source entries. The current UI supports one line per sales document; tax and richer sales reporting are deferred.
+- Sales documents are company-scoped and use tenant-aware foreign keys. Quotes can be sent, accepted, and converted into invoices; recurring templates issue invoices on demand. Tax-exclusive line prices support configurable tax codes, with tax included in receivables and posted to liability accounts. Credit notes reverse the proportional tax amount. Generic journal reversal is prevented for sales-source entries.
+- Purchasing supports suppliers, purchase orders linked to bills, tax-inclusive payables, supplier payments, and supplier returns that reverse bill expense/input tax and reduce unpaid balances. Banking supports manual statement entry, CSV imports with strict row validation and exact-file duplicate protection, and matching to exact-value posted journal lines.
+- Tax registers show taxable amounts and tax for posted invoices/bills and aggregate credit-note/return reversals. The current UI supports one line per invoice, quote, recurring schedule, purchase order, and purchase bill. Tax filing and other jurisdictional submissions are intentionally excluded.
 
 Source-document links and richer currency/rounding controls remain planned for the sales, purchasing, and multi-currency workflows that require them.
 
@@ -35,4 +37,5 @@ Source-document links and richer currency/rounding controls remain planned for t
 - Use database transactions and audit history for postings and corrections.
 - Apply tenant and financial-year scope consistently to entries, source documents, and reports.
 - Make tax rates, thresholds, and filing integrations jurisdiction-aware and subject to review; actual GST filing/e-invoicing requires authorized providers.
+- Sales and purchase tax codes are company-scoped; each code records its scope, rate, and posting account. Posted lines retain the applied rate, amount, and account so later code changes do not rewrite historical document totals.
 - Amounts are stored to four decimal places; display formatting follows the company currency. Define configurable currency precision and approval rules before adding workflows that require them.

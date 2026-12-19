@@ -77,7 +77,8 @@ public class SalesController {
                         body.customerId(), body.issueDate(), body.dueDate(), body.notes(),
                         body.lines().stream()
                                 .map(line -> new SalesService.CreateInvoiceLine(
-                                        line.revenueAccountId(), line.description(), line.quantity(), line.unitPrice()
+                                        line.revenueAccountId(), line.description(), line.quantity(), line.unitPrice(),
+                                        line.taxCodeId(), null, null, line.inventoryItemId(), line.warehouseId()
                                 ))
                                 .toList(),
                         null
@@ -198,7 +199,11 @@ public class SalesController {
         return ResponseEntity.status(HttpStatus.CREATED).body(salesService.createCreditNote(
                 sessionToken, companyId, invoiceId,
                 new SalesService.CreateCreditNoteRequest(
-                        body.issuedOn(), body.reason(), body.revenueAccountId(), body.amount()
+                        body.issuedOn(), body.reason(), body.revenueAccountId(), body.amount(),
+                        body.inventoryReturnLines() == null ? List.of() : body.inventoryReturnLines().stream()
+                                .map(line -> new com.charvix.service.inventory.InventoryService.ReturnLineRequest(
+                                        line.inventoryItemId(), line.warehouseId(), line.quantity()))
+                                .toList()
                 )
         ));
     }
@@ -309,7 +314,14 @@ public class SalesController {
             @NotNull LocalDate issuedOn,
             @NotBlank @Size(max = 240) String reason,
             @NotBlank @Size(max = 36) String revenueAccountId,
-            @NotNull @DecimalMin(value = "0.00", inclusive = false) @Digits(integer = 17, fraction = 2) BigDecimal amount
+            @NotNull @DecimalMin(value = "0.00", inclusive = false) @Digits(integer = 17, fraction = 2) BigDecimal amount,
+            @Size(max = 100) List<@NotNull @Valid InventoryReturnLineBody> inventoryReturnLines
+    ) {}
+
+    public record InventoryReturnLineBody(
+            @NotBlank @Size(max = 36) String inventoryItemId,
+            @NotBlank @Size(max = 36) String warehouseId,
+            @NotNull @DecimalMin(value = "0.00", inclusive = false) @Digits(integer = 17, fraction = 4) BigDecimal quantity
     ) {}
 
     public record CreateRefundBody(
@@ -333,7 +345,10 @@ public class SalesController {
             @NotBlank @Size(max = 36) String revenueAccountId,
             @NotBlank @Size(max = 240) String description,
             @NotNull @DecimalMin(value = "0.0000", inclusive = false) @Digits(integer = 11, fraction = 4) BigDecimal quantity,
-            @NotNull @DecimalMin(value = "0.0000", inclusive = false) @Digits(integer = 11, fraction = 4) BigDecimal unitPrice
+            @NotNull @DecimalMin(value = "0.0000", inclusive = false) @Digits(integer = 11, fraction = 4) BigDecimal unitPrice,
+            @Size(max = 36) String taxCodeId,
+            @Size(max = 36) String inventoryItemId,
+            @Size(max = 36) String warehouseId
     ) {}
 
     public record CreateReceiptBody(
@@ -345,7 +360,8 @@ public class SalesController {
     private static List<SalesService.CreateInvoiceLine> invoiceLines(List<CreateInvoiceLineBody> lines) {
         return lines.stream()
                 .map(line -> new SalesService.CreateInvoiceLine(
-                        line.revenueAccountId(), line.description(), line.quantity(), line.unitPrice()
+                        line.revenueAccountId(), line.description(), line.quantity(), line.unitPrice(),
+                        line.taxCodeId(), null, null
                 ))
                 .toList();
     }

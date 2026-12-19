@@ -20,6 +20,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { usePaginatedRows } from './usePaginatedRows';
+import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
 
 export type SalesSection = 'customers' | 'invoices' | 'receivables' | 'quotes' | 'recurring' | 'advances';
 
@@ -95,6 +97,30 @@ type Account = {
   cashBank: boolean;
   active: boolean;
 };
+type TaxCode = {
+  id: string;
+  code: string;
+  name: string;
+  scope: 'SALES' | 'PURCHASE';
+  rate: number;
+  accountId: string;
+  accountCode: string;
+  accountName: string;
+  active: boolean;
+};
+type InventoryItem = {
+  id: string;
+  sku: string;
+  name: string;
+  unitOfMeasure: string;
+  revenueAccountId: string;
+  inventoryAccountId: string;
+  cogsAccountId: string;
+  active: boolean;
+  quantityOnHand: number;
+  inventoryValue: number;
+};
+type Warehouse = { id: string; code: string; name: string; active: boolean };
 
 function today() {
   const date = new Date();
@@ -144,6 +170,9 @@ export function SalesWorkspace({
   const [recurringInvoices, setRecurringInvoices] = useState<RecurringInvoice[]>([]);
   const [advances, setAdvances] = useState<CustomerAdvance[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [taxCodes, setTaxCodes] = useState<TaxCode[]>([]);
+  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -156,12 +185,25 @@ export function SalesWorkspace({
   const [creditInvoice, setCreditInvoice] = useState<Invoice | null>(null);
   const [advanceInvoice, setAdvanceInvoice] = useState<Invoice | null>(null);
   const [historyInvoice, setHistoryInvoice] = useState<Invoice | null>(null);
+  const [rangeFrom, setRangeFrom] = useState('');
+  const [rangeTo, setRangeTo] = useState('');
+  const customerPage = usePaginatedRows(customers);
+  const filteredInvoices = filterRowsByDateRange(invoices, (row) => row.issueDate, rangeFrom, rangeTo);
+  const filteredReceivables = filterRowsByDateRange(receivables, (row) => row.issueDate, rangeFrom, rangeTo);
+  const filteredQuotes = filterRowsByDateRange(quotes, (row) => row.issuedOn, rangeFrom, rangeTo);
+  const filteredRecurring = filterRowsByDateRange(recurringInvoices, (row) => row.nextIssueOn, rangeFrom, rangeTo);
+  const filteredAdvances = filterRowsByDateRange(advances, (row) => row.receivedOn, rangeFrom, rangeTo);
+  const invoicePage = usePaginatedRows(filteredInvoices, `${rangeFrom}:${rangeTo}`);
+  const receivablePage = usePaginatedRows(filteredReceivables, `${rangeFrom}:${rangeTo}`);
+  const quotePage = usePaginatedRows(filteredQuotes, `${rangeFrom}:${rangeTo}`);
+  const recurringPage = usePaginatedRows(filteredRecurring, `${rangeFrom}:${rangeTo}`);
+  const advancePage = usePaginatedRows(filteredAdvances, `${rangeFrom}:${rangeTo}`);
 
   async function loadData(signal?: AbortSignal) {
     setLoading(true);
     setError('');
     try {
-      const [customerRows, invoiceRows, accountRows, receivableRows, quoteRows, recurringRows, advanceRows] = await Promise.all([
+      const [customerRows, invoiceRows, accountRows, receivableRows, quoteRows, recurringRows, advanceRows, taxCodeRows, itemRows, warehouseRows] = await Promise.all([
         fetch(`/v1/companies/${companyId}/customers`, { credentials: 'include', signal })
           .then((response) => responseData<Customer[]>(response, 'Could not load customers.')),
         fetch(`/v1/companies/${companyId}/invoices`, { credentials: 'include', signal })
@@ -176,6 +218,12 @@ export function SalesWorkspace({
           .then((response) => responseData<RecurringInvoice[]>(response, 'Could not load recurring invoices.')),
         fetch(`/v1/companies/${companyId}/customer-advances`, { credentials: 'include', signal })
           .then((response) => responseData<CustomerAdvance[]>(response, 'Could not load customer advances.')),
+        fetch(`/v1/companies/${companyId}/tax-codes`, { credentials: 'include', signal })
+          .then((response) => responseData<TaxCode[]>(response, 'Could not load tax codes.')),
+        fetch(`/v1/companies/${companyId}/inventory/items`, { credentials: 'include', signal })
+          .then((response) => responseData<InventoryItem[]>(response, 'Could not load inventory items.')),
+        fetch(`/v1/companies/${companyId}/warehouses`, { credentials: 'include', signal })
+          .then((response) => responseData<Warehouse[]>(response, 'Could not load warehouses.')),
       ]);
       setCustomers(customerRows);
       setInvoices(invoiceRows);
@@ -184,6 +232,9 @@ export function SalesWorkspace({
       setQuotes(quoteRows);
       setRecurringInvoices(recurringRows);
       setAdvances(advanceRows);
+      setTaxCodes(taxCodeRows);
+      setInventoryItems(itemRows);
+      setWarehouses(warehouseRows);
     } catch (cause) {
       if (cause instanceof Error && cause.name !== 'AbortError') setError(cause.message);
     } finally {
@@ -323,6 +374,16 @@ export function SalesWorkspace({
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
+      {section === 'invoices' && <DateRangeFilter label="Sales invoices" from={rangeFrom} to={rangeTo}
+        onFromChange={setRangeFrom} onToChange={setRangeTo} total={invoices.length} visible={filteredInvoices.length} />}
+      {section === 'quotes' && <DateRangeFilter label="Sales quotes" from={rangeFrom} to={rangeTo}
+        onFromChange={setRangeFrom} onToChange={setRangeTo} total={quotes.length} visible={filteredQuotes.length} />}
+      {section === 'recurring' && <DateRangeFilter label="Recurring invoices" from={rangeFrom} to={rangeTo}
+        onFromChange={setRangeFrom} onToChange={setRangeTo} total={recurringInvoices.length} visible={filteredRecurring.length} />}
+      {section === 'advances' && <DateRangeFilter label="Customer advances" from={rangeFrom} to={rangeTo}
+        onFromChange={setRangeFrom} onToChange={setRangeTo} total={advances.length} visible={filteredAdvances.length} />}
+      {section === 'receivables' && <DateRangeFilter label="Receivables" from={rangeFrom} to={rangeTo}
+        onFromChange={setRangeFrom} onToChange={setRangeTo} total={receivables.length} visible={filteredReceivables.length} />}
       {loading ? (
         <Box className="accounting-loading"><CircularProgress size={26} /></Box>
       ) : section === 'customers' ? (
@@ -331,7 +392,7 @@ export function SalesWorkspace({
             <Table size="small" aria-label="Customers">
               <TableHead><TableRow><TableCell>Customer</TableCell><TableCell>Email</TableCell><TableCell>Phone</TableCell><TableCell>Status</TableCell></TableRow></TableHead>
               <TableBody>
-                {customers.map((customer) => (
+                {customerPage.visibleRows.map((customer) => (
                   <TableRow key={customer.id} hover>
                     <TableCell>{customer.name}</TableCell>
                     <TableCell>{customer.email || '—'}</TableCell>
@@ -343,6 +404,7 @@ export function SalesWorkspace({
               </TableBody>
             </Table>
           </TableContainer>
+          {customerPage.pagination}
         </Paper>
       ) : section === 'invoices' ? (
         <Paper className="sales-table-panel" elevation={0}>
@@ -350,7 +412,7 @@ export function SalesWorkspace({
             <Table size="small" aria-label="Sales invoices">
               <TableHead><TableRow><TableCell>Invoice</TableCell><TableCell>Customer</TableCell><TableCell>Issued</TableCell><TableCell>Due</TableCell><TableCell>Status</TableCell><TableCell align="right">Total</TableCell><TableCell align="right">Balance</TableCell><TableCell>Payment</TableCell></TableRow></TableHead>
               <TableBody>
-                {invoices.map((invoice) => (
+                {invoicePage.visibleRows.map((invoice) => (
                   <TableRow key={invoice.id} hover>
                     <TableCell className="account-code">{invoice.invoiceNumber}</TableCell>
                     <TableCell>{invoice.customerName}</TableCell>
@@ -372,10 +434,11 @@ export function SalesWorkspace({
                     </TableCell>
                   </TableRow>
                 ))}
-                {!invoices.length && <TableRow><TableCell colSpan={8}>No invoices yet. Create your first invoice for a customer.</TableCell></TableRow>}
+                {!filteredInvoices.length && <TableRow><TableCell colSpan={8}>{invoices.length ? 'No invoices match this date range.' : 'No invoices yet. Create your first invoice for a customer.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
+          {invoicePage.pagination}
         </Paper>
       ) : section === 'quotes' ? (
         <Paper className="sales-table-panel" elevation={0}>
@@ -383,7 +446,7 @@ export function SalesWorkspace({
             <Table size="small" aria-label="Customer quotes">
               <TableHead><TableRow><TableCell>Quote</TableCell><TableCell>Customer</TableCell><TableCell>Issued</TableCell><TableCell>Expires</TableCell><TableCell>Status</TableCell><TableCell align="right">Total</TableCell><TableCell>Next step</TableCell></TableRow></TableHead>
               <TableBody>
-                {quotes.map((quote) => (
+                {quotePage.visibleRows.map((quote) => (
                   <TableRow key={quote.id} hover>
                     <TableCell className="account-code">{quote.quoteNumber}</TableCell>
                     <TableCell>{quote.customerName}</TableCell>
@@ -400,10 +463,11 @@ export function SalesWorkspace({
                     </TableCell>
                   </TableRow>
                 ))}
-                {!quotes.length && <TableRow><TableCell colSpan={7}>No quotes yet. Create a quote to begin a sales conversation.</TableCell></TableRow>}
+                {!filteredQuotes.length && <TableRow><TableCell colSpan={7}>{quotes.length ? 'No quotes match this date range.' : 'No quotes yet. Create a quote to begin a sales conversation.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
+          {quotePage.pagination}
         </Paper>
       ) : section === 'recurring' ? (
         <Paper className="sales-table-panel" elevation={0}>
@@ -411,7 +475,7 @@ export function SalesWorkspace({
             <Table size="small" aria-label="Recurring invoices">
               <TableHead><TableRow><TableCell>Schedule</TableCell><TableCell>Customer</TableCell><TableCell>Next issue</TableCell><TableCell>Interval</TableCell><TableCell>Status</TableCell><TableCell>Actions</TableCell></TableRow></TableHead>
               <TableBody>
-                {recurringInvoices.map((recurring) => (
+                {recurringPage.visibleRows.map((recurring) => (
                   <TableRow key={recurring.id} hover>
                     <TableCell>{recurring.name}</TableCell>
                     <TableCell>{recurring.customerName}</TableCell>
@@ -426,10 +490,11 @@ export function SalesWorkspace({
                     </TableCell>
                   </TableRow>
                 ))}
-                {!recurringInvoices.length && <TableRow><TableCell colSpan={6}>No recurring invoices. Add a schedule to prepare repeat billing.</TableCell></TableRow>}
+                {!filteredRecurring.length && <TableRow><TableCell colSpan={6}>{recurringInvoices.length ? 'No schedules match this date range.' : 'No recurring invoices. Add a schedule to prepare repeat billing.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
+          {recurringPage.pagination}
         </Paper>
       ) : section === 'advances' ? (
         <Paper className="sales-table-panel" elevation={0}>
@@ -437,7 +502,7 @@ export function SalesWorkspace({
             <Table size="small" aria-label="Customer advances">
               <TableHead><TableRow><TableCell>Advance</TableCell><TableCell>Customer</TableCell><TableCell>Received</TableCell><TableCell align="right">Amount</TableCell><TableCell align="right">Available</TableCell></TableRow></TableHead>
               <TableBody>
-                {advances.map((advance) => (
+                {advancePage.visibleRows.map((advance) => (
                   <TableRow key={advance.id} hover>
                     <TableCell className="account-code">{advance.advanceNumber}</TableCell>
                     <TableCell>{customers.find((customer) => customer.id === advance.customerId)?.name ?? 'Customer'}</TableCell>
@@ -446,10 +511,11 @@ export function SalesWorkspace({
                     <TableCell align="right">{money(advance.available)}</TableCell>
                   </TableRow>
                 ))}
-                {!advances.length && <TableRow><TableCell colSpan={5}>No customer advances recorded yet.</TableCell></TableRow>}
+                {!filteredAdvances.length && <TableRow><TableCell colSpan={5}>{advances.length ? 'No advances match this date range.' : 'No customer advances recorded yet.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
+          {advancePage.pagination}
         </Paper>
       ) : (
         <Paper className="sales-table-panel" elevation={0}>
@@ -457,7 +523,7 @@ export function SalesWorkspace({
             <Table size="small" aria-label="Outstanding receivables">
               <TableHead><TableRow><TableCell>Invoice</TableCell><TableCell>Customer</TableCell><TableCell>Issued</TableCell><TableCell>Due</TableCell><TableCell>Status</TableCell><TableCell align="right">Total</TableCell><TableCell align="right">Paid</TableCell><TableCell align="right">Balance due</TableCell><TableCell align="right">Payment</TableCell></TableRow></TableHead>
               <TableBody>
-                {receivables.map((item) => (
+                {receivablePage.visibleRows.map((item) => (
                   <TableRow key={item.id} hover>
                     <TableCell className="account-code">{item.invoiceNumber}</TableCell>
                     <TableCell>{item.customerName}</TableCell>
@@ -474,10 +540,11 @@ export function SalesWorkspace({
                     </TableCell>
                   </TableRow>
                 ))}
-                {!receivables.length && <TableRow><TableCell colSpan={9}>No outstanding customer balances.</TableCell></TableRow>}
+                {!filteredReceivables.length && <TableRow><TableCell colSpan={9}>{receivables.length ? 'No receivables match this date range.' : 'No outstanding customer balances.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
+          {receivablePage.pagination}
         </Paper>
       )}
 
@@ -496,6 +563,9 @@ export function SalesWorkspace({
         companyId={companyId}
         customers={customers.filter((customer) => customer.active)}
         accounts={accounts.filter((account) => account.active && account.accountType === 'REVENUE')}
+        taxCodes={taxCodes.filter((taxCode) => taxCode.active && taxCode.scope === 'SALES')}
+        inventoryItems={inventoryItems.filter((item) => item.active)}
+        warehouses={warehouses.filter((warehouse) => warehouse.active)}
         onClose={() => setInvoiceDialogOpen(false)}
         onSaved={async () => {
           setInvoiceDialogOpen(false);
@@ -520,6 +590,7 @@ export function SalesWorkspace({
         companyId={companyId}
         customers={customers.filter((customer) => customer.active)}
         accounts={accounts.filter((account) => account.active && account.accountType === 'REVENUE')}
+        taxCodes={taxCodes.filter((taxCode) => taxCode.active && taxCode.scope === 'SALES')}
         onClose={() => setQuoteDialogOpen(false)}
         onSaved={async () => {
           setQuoteDialogOpen(false);
@@ -532,6 +603,7 @@ export function SalesWorkspace({
         companyId={companyId}
         customers={customers.filter((customer) => customer.active)}
         accounts={accounts.filter((account) => account.active && account.accountType === 'REVENUE')}
+        taxCodes={taxCodes.filter((taxCode) => taxCode.active && taxCode.scope === 'SALES')}
         onClose={() => setRecurringDialogOpen(false)}
         onSaved={async () => {
           setRecurringDialogOpen(false);
@@ -555,6 +627,8 @@ export function SalesWorkspace({
         invoice={creditInvoice}
         companyId={companyId}
         accounts={accounts.filter((account) => account.active && account.accountType === 'REVENUE')}
+        inventoryItems={inventoryItems.filter((item) => item.active)}
+        warehouses={warehouses.filter((warehouse) => warehouse.active)}
         onClose={() => setCreditInvoice(null)}
         onSaved={async () => {
           setCreditInvoice(null);
@@ -601,6 +675,7 @@ type SalesSetupDialogProps = {
   companyId: string;
   customers: Customer[];
   accounts: Account[];
+  taxCodes: TaxCode[];
   onClose: () => void;
   onSaved: () => Promise<void>;
   mode: 'quote' | 'recurring';
@@ -611,6 +686,7 @@ function SalesSetupDialog({
   companyId,
   customers,
   accounts,
+  taxCodes,
   onClose,
   onSaved,
   mode,
@@ -625,6 +701,7 @@ function SalesSetupDialog({
   const [description, setDescription] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [unitPrice, setUnitPrice] = useState('');
+  const [taxCodeId, setTaxCodeId] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -644,6 +721,7 @@ function SalesSetupDialog({
       description,
       quantity: Number(quantity),
       unitPrice: Number(unitPrice),
+      taxCodeId: taxCodeId || null,
     };
     const payload = mode === 'quote'
       ? { customerId, issuedOn: startDate, expiresOn: endDate, lines: [line] }
@@ -715,6 +793,10 @@ function SalesSetupDialog({
             <TextField required fullWidth type="number" label="Quantity" value={quantity} onChange={(event) => setQuantity(event.target.value)} slotProps={{ htmlInput: { min: '0.0001', step: '0.0001' } }} />
             <TextField required fullWidth type="number" label="Unit price" value={unitPrice} onChange={(event) => setUnitPrice(event.target.value)} slotProps={{ htmlInput: { min: '0.0001', step: '0.0001' } }} />
           </Box>
+          <TextField select fullWidth label="Tax code" value={taxCodeId} onChange={(event) => setTaxCodeId(event.target.value)}>
+            <MenuItem value="">No tax</MenuItem>
+            {taxCodes.map((taxCode) => <MenuItem key={taxCode.id} value={taxCode.id}>{taxCode.code} · {taxCode.name} · {taxCode.rate}%</MenuItem>)}
+          </TextField>
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>Cancel</Button>
@@ -809,12 +891,16 @@ function CreditNoteDialog({
   invoice,
   companyId,
   accounts,
+  inventoryItems,
+  warehouses,
   onClose,
   onSaved,
 }: {
   invoice: Invoice | null;
   companyId: string;
   accounts: Account[];
+  inventoryItems: InventoryItem[];
+  warehouses: Warehouse[];
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
@@ -822,13 +908,21 @@ function CreditNoteDialog({
   const [revenueAccountId, setRevenueAccountId] = useState('');
   const [reason, setReason] = useState('');
   const [amount, setAmount] = useState('');
+  const [inventoryItemId, setInventoryItemId] = useState('');
+  const [warehouseId, setWarehouseId] = useState('');
+  const [returnQuantity, setReturnQuantity] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     if (accounts[0]) setRevenueAccountId(accounts[0].id);
   }, [accounts, invoice?.id]);
   useEffect(() => {
-    if (invoice) setAmount(String(invoice.balanceDue));
+    if (invoice) {
+      setAmount(String(invoice.balanceDue));
+      setInventoryItemId('');
+      setWarehouseId('');
+      setReturnQuantity('');
+    }
   }, [invoice?.id, invoice?.balanceDue]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -841,7 +935,15 @@ function CreditNoteDialog({
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ issuedOn, revenueAccountId, reason, amount: Number(amount) }),
+        body: JSON.stringify({
+          issuedOn,
+          revenueAccountId,
+          reason,
+          amount: Number(amount),
+          inventoryReturnLines: inventoryItemId
+            ? [{ inventoryItemId, warehouseId, quantity: Number(returnQuantity) }]
+            : [],
+        }),
       });
       await responseData<unknown>(response, 'Could not create credit note.');
       await onSaved();
@@ -866,10 +968,26 @@ function CreditNoteDialog({
           </TextField>
           <TextField required fullWidth label="Reason" value={reason} onChange={(event) => setReason(event.target.value)} />
           <TextField required fullWidth type="number" label="Credit amount" value={amount} onChange={(event) => setAmount(event.target.value)} slotProps={{ htmlInput: { min: '0.01', max: invoice?.balanceDue, step: '0.01' } }} />
+          <Typography variant="subtitle2" sx={{ mt: 1 }}>Restock returned inventory (optional)</Typography>
+          <Typography variant="body2" color="text.secondary">Only select an item and warehouse that were issued on this invoice.</Typography>
+          <TextField select fullWidth label="Inventory item" value={inventoryItemId} onChange={(event) => {
+            setInventoryItemId(event.target.value);
+            setWarehouseId('');
+            setReturnQuantity('');
+          }}>
+            <MenuItem value="">No inventory restock</MenuItem>
+            {inventoryItems.map((item) => <MenuItem key={item.id} value={item.id}>{item.sku} · {item.name}</MenuItem>)}
+          </TextField>
+          {inventoryItemId && <>
+            <TextField select required fullWidth label="Return to warehouse" value={warehouseId} onChange={(event) => setWarehouseId(event.target.value)}>
+              {warehouses.map((warehouse) => <MenuItem key={warehouse.id} value={warehouse.id}>{warehouse.code} · {warehouse.name}</MenuItem>)}
+            </TextField>
+            <TextField required fullWidth type="number" label="Quantity to restock" value={returnQuantity} onChange={(event) => setReturnQuantity(event.target.value)} slotProps={{ htmlInput: { min: '0.0001', step: '0.0001' } }} />
+          </>}
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="submit" variant="contained" disabled={saving || !accounts.length}>{saving ? 'Posting…' : 'Post credit note'}</Button>
+          <Button type="submit" variant="contained" disabled={saving || !accounts.length || (Boolean(inventoryItemId) && (!warehouseId || !returnQuantity))}>{saving ? 'Posting…' : 'Post credit note'}</Button>
         </DialogActions>
       </form>
     </Dialog>
@@ -978,6 +1096,10 @@ function ReceiptHistoryDialog({
   const [selectedReceipt, setSelectedReceipt] = useState<Receipt | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [receiptFrom, setReceiptFrom] = useState('');
+  const [receiptTo, setReceiptTo] = useState('');
+  const filteredReceipts = filterRowsByDateRange(receipts, (receipt) => receipt.receivedOn, receiptFrom, receiptTo);
+  const receiptsPage = usePaginatedRows(filteredReceipts, `${receiptFrom}:${receiptTo}`);
 
   async function loadReceipts(signal?: AbortSignal) {
     if (!invoice) return;
@@ -1013,23 +1135,30 @@ function ReceiptHistoryDialog({
         <DialogContent className="accounting-dialog-content">
           {error && <Alert severity="error">{error}</Alert>}
           {loading ? <CircularProgress size={24} /> : (
-            <Table size="small" aria-label="Invoice receipts">
-              <TableHead><TableRow><TableCell>Receipt</TableCell><TableCell>Received</TableCell><TableCell align="right">Amount</TableCell><TableCell align="right">Refundable</TableCell><TableCell /></TableRow></TableHead>
-              <TableBody>
-                {receipts.map((receipt) => (
-                  <TableRow key={receipt.id}>
-                    <TableCell>{receipt.receiptNumber}</TableCell>
-                    <TableCell>{receipt.receivedOn}</TableCell>
-                    <TableCell align="right">{money(receipt.amount)}</TableCell>
-                    <TableCell align="right">{money(receipt.balanceDue)}</TableCell>
-                    <TableCell>
-                      {receipt.balanceDue > 0 && <Button size="small" onClick={() => setSelectedReceipt(receipt)}>Refund</Button>}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {!receipts.length && !loading && <TableRow><TableCell colSpan={5}>No receipts have been recorded.</TableCell></TableRow>}
-              </TableBody>
-            </Table>
+            <>
+              <DateRangeFilter label="Invoice receipts" from={receiptFrom} to={receiptTo}
+                onFromChange={setReceiptFrom} onToChange={setReceiptTo}
+                total={receipts.length} visible={filteredReceipts.length} />
+              <Table size="small" aria-label="Invoice receipts">
+                <TableHead><TableRow><TableCell>Receipt</TableCell><TableCell>Received</TableCell><TableCell align="right">Amount</TableCell><TableCell align="right">Refundable</TableCell><TableCell /></TableRow></TableHead>
+                <TableBody>
+                  {receiptsPage.visibleRows.map((receipt) => (
+                    <TableRow key={receipt.id}>
+                      <TableCell>{receipt.receiptNumber}</TableCell>
+                      <TableCell>{receipt.receivedOn}</TableCell>
+                      <TableCell align="right">{money(receipt.amount)}</TableCell>
+                      <TableCell align="right">{money(receipt.balanceDue)}</TableCell>
+                      <TableCell>
+                        {receipt.balanceDue > 0 && <Button size="small" onClick={() => setSelectedReceipt(receipt)}>Refund</Button>}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {!receipts.length && !loading && <TableRow><TableCell colSpan={5}>No receipts have been recorded.</TableCell></TableRow>}
+                  {!filteredReceipts.length && <TableRow><TableCell colSpan={5}>{receipts.length ? 'No receipts match this date range.' : 'No receipts have been recorded.'}</TableCell></TableRow>}
+                </TableBody>
+              </Table>
+              {receiptsPage.pagination}
+            </>
           )}
         </DialogContent>
         <DialogActions><Button onClick={onClose}>Close</Button></DialogActions>
@@ -1196,6 +1325,9 @@ function InvoiceDialog({
   companyId,
   customers,
   accounts,
+  taxCodes,
+  inventoryItems,
+  warehouses,
   onClose,
   onSaved,
 }: {
@@ -1203,6 +1335,9 @@ function InvoiceDialog({
   companyId: string;
   customers: Customer[];
   accounts: Account[];
+  taxCodes: TaxCode[];
+  inventoryItems: InventoryItem[];
+  warehouses: Warehouse[];
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
@@ -1213,11 +1348,15 @@ function InvoiceDialog({
   const [description, setDescription] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [unitPrice, setUnitPrice] = useState('');
+  const [taxCodeId, setTaxCodeId] = useState('');
+  const [inventoryItemId, setInventoryItemId] = useState('');
+  const [warehouseId, setWarehouseId] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const validCustomers = customers.length > 0;
   const validAccounts = accounts.length > 0;
+  const selectedItem = inventoryItems.find((item) => item.id === inventoryItemId);
 
   useEffect(() => {
     if (!customerId && customers[0]) setCustomerId(customers[0].id);
@@ -1240,13 +1379,20 @@ function InvoiceDialog({
           issueDate,
           dueDate,
           notes: notes.trim() || null,
-          lines: [{ revenueAccountId, description, quantity: Number(quantity), unitPrice: Number(unitPrice) }],
+          lines: [{
+            revenueAccountId, description, quantity: Number(quantity), unitPrice: Number(unitPrice),
+            taxCodeId: taxCodeId || null,
+            inventoryItemId: inventoryItemId || null,
+            warehouseId: inventoryItemId ? warehouseId || null : null,
+          }],
         }),
       });
       await responseData<Invoice>(response, 'Could not create invoice.');
       setDescription('');
       setQuantity('1');
       setUnitPrice('');
+      setInventoryItemId('');
+      setWarehouseId('');
       setNotes('');
       await onSaved();
     } catch (cause) {
@@ -1262,7 +1408,7 @@ function InvoiceDialog({
         <DialogTitle>Create sales invoice</DialogTitle>
         <DialogContent className="accounting-dialog-content">
           <Typography color="text.secondary">Invoices post to receivables and the revenue account you select.</Typography>
-          <Alert severity="info">Tax is not included in this initial sales workflow.</Alert>
+          <Alert severity="info">Prices are tax-exclusive. Tax is added using the selected tax code.</Alert>
           {error && <Alert severity="error">{error}</Alert>}
           {(!validCustomers || !validAccounts) && (
             <Alert severity="warning">
@@ -1277,19 +1423,41 @@ function InvoiceDialog({
             <TextField required fullWidth type="date" label="Invoice date" value={issueDate} onChange={(event) => setIssueDate(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
             <TextField required fullWidth type="date" label="Due date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
           </Box>
-          <TextField select required fullWidth label="Revenue account" value={revenueAccountId} onChange={(event) => setRevenueAccountId(event.target.value)}>
-            {accounts.map((account) => <MenuItem key={account.id} value={account.id}>{account.code} · {account.name}</MenuItem>)}
+          <TextField select fullWidth label="Inventory item (optional)" value={inventoryItemId} onChange={(event) => {
+            const item = inventoryItems.find((candidate) => candidate.id === event.target.value);
+            setInventoryItemId(event.target.value);
+            setWarehouseId('');
+            if (item) {
+              setRevenueAccountId(item.revenueAccountId);
+              setDescription(item.name);
+            }
+          }}>
+            <MenuItem value="">Service / non-inventory line</MenuItem>
+            {inventoryItems.map((item) => <MenuItem key={item.id} value={item.id}>{item.sku} · {item.name}</MenuItem>)}
           </TextField>
+          {selectedItem ? (
+            <TextField select required fullWidth label="Warehouse to issue stock from" value={warehouseId} onChange={(event) => setWarehouseId(event.target.value)}>
+              {warehouses.map((warehouse) => <MenuItem key={warehouse.id} value={warehouse.id}>{warehouse.code} · {warehouse.name}</MenuItem>)}
+            </TextField>
+          ) : (
+            <TextField select required fullWidth label="Revenue account" value={revenueAccountId} onChange={(event) => setRevenueAccountId(event.target.value)}>
+              {accounts.map((account) => <MenuItem key={account.id} value={account.id}>{account.code} · {account.name}</MenuItem>)}
+            </TextField>
+          )}
           <TextField required fullWidth label="Line description" value={description} onChange={(event) => setDescription(event.target.value)} />
           <Box className="sales-form-pair">
               <TextField required fullWidth type="number" label="Quantity" value={quantity} onChange={(event) => setQuantity(event.target.value)} slotProps={{ htmlInput: { min: '0.0001', step: '0.0001' } }} />
               <TextField required fullWidth type="number" label="Unit price" value={unitPrice} onChange={(event) => setUnitPrice(event.target.value)} slotProps={{ htmlInput: { min: '0.0001', step: '0.0001' } }} />
           </Box>
+          <TextField select fullWidth label="Tax code" value={taxCodeId} onChange={(event) => setTaxCodeId(event.target.value)}>
+            <MenuItem value="">No tax</MenuItem>
+            {taxCodes.map((taxCode) => <MenuItem key={taxCode.id} value={taxCode.id}>{taxCode.code} · {taxCode.name} · {taxCode.rate}%</MenuItem>)}
+          </TextField>
           <TextField fullWidth label="Notes" value={notes} onChange={(event) => setNotes(event.target.value)} />
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button type="submit" variant="contained" disabled={saving || !validCustomers || !validAccounts}>
+          <Button type="submit" variant="contained" disabled={saving || !validCustomers || (!selectedItem && !validAccounts) || (Boolean(selectedItem) && !warehouses.length)}>
             {saving ? 'Creating…' : 'Create invoice'}
           </Button>
         </DialogActions>

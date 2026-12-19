@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Add,
   ArrowBack,
@@ -26,6 +26,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { usePaginatedRows } from './usePaginatedRows';
+import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
 
 export type AccountingSection =
   | 'overview'
@@ -136,7 +138,11 @@ type EntryDraftLine = {
   description: string;
   debit: string;
   credit: string;
+  costCentreId: string;
+  projectId: string;
 };
+type CostCentreOption = { id: string; code: string; name: string; active: boolean };
+type ProjectOption = { id: string; code: string; name: string; status: string };
 
 type SectionProps = {
   companyId: string;
@@ -219,6 +225,8 @@ export function AccountingCore({
   const [closingYear, setClosingYear] = useState(false);
   const [closeDialogOpen, setCloseDialogOpen] = useState(false);
   const [periodNotice, setPeriodNotice] = useState('');
+  const [journalFrom, setJournalFrom] = useState('');
+  const [journalTo, setJournalTo] = useState('');
   const [saving, setSaving] = useState(false);
   const selectedAccount = accounts.find((account) => account.id === accountId);
 
@@ -275,6 +283,9 @@ export function AccountingCore({
               : section === 'periodClose'
                 ? 'Financial year close'
                 : selectedAccount?.name ?? 'Account ledger';
+  const accountsPage = usePaginatedRows(accounts);
+  const filteredJournals = filterRowsByDateRange(journals, (journal) => journal.entryDate, journalFrom, journalTo);
+  const journalsPage = usePaginatedRows(filteredJournals, `${journalFrom}:${journalTo}`);
 
   if (loading) {
     return <Box className="accounting-loading"><CircularProgress size={26} /></Box>;
@@ -312,7 +323,7 @@ export function AccountingCore({
             <Table size="small" aria-label="Chart of accounts">
               <TableHead><TableRow><TableCell>Code</TableCell><TableCell>Account</TableCell><TableCell>Type</TableCell><TableCell>Normal balance</TableCell><TableCell>Status</TableCell><TableCell align="right">Ledger</TableCell></TableRow></TableHead>
               <TableBody>
-                {accounts.map((account) => (
+                {accountsPage.visibleRows.map((account) => (
                   <TableRow key={account.id} hover>
                     <TableCell className="account-code">{account.code}</TableCell>
                     <TableCell>{account.name}{account.system && <span className="account-system-label">Default</span>}</TableCell>
@@ -326,16 +337,20 @@ export function AccountingCore({
               </TableBody>
             </Table>
           </TableContainer>
+          {accountsPage.pagination}
         </Paper>
       )}
 
       {section === 'journals' && (
         <Paper className="accounting-table-panel" elevation={0}>
+          <DateRangeFilter label="Journal entries" from={journalFrom} to={journalTo}
+            onFromChange={setJournalFrom} onToChange={setJournalTo}
+            total={journals.length} visible={filteredJournals.length} />
           <TableContainer>
             <Table size="small" aria-label="Posted journal entries">
               <TableHead><TableRow><TableCell>Date</TableCell><TableCell>Reference</TableCell><TableCell>Description</TableCell><TableCell>Status</TableCell><TableCell align="right">Amount</TableCell><TableCell align="right">Lines</TableCell><TableCell align="right">Actions</TableCell></TableRow></TableHead>
               <TableBody>
-                {journals.map((journal) => (
+                {journalsPage.visibleRows.map((journal) => (
                   <TableRow key={journal.id}>
                     <TableCell>{journal.entryDate}</TableCell><TableCell className="account-code">{journal.reference}</TableCell>
                     <TableCell>{journal.description}</TableCell>
@@ -348,10 +363,11 @@ export function AccountingCore({
                     </TableCell>
                   </TableRow>
                 ))}
-                {!journals.length && <TableRow><TableCell colSpan={7}>No journal entries posted yet. Create a balanced entry to start your ledger.</TableCell></TableRow>}
+                {!filteredJournals.length && <TableRow><TableCell colSpan={7}>{journals.length ? 'No journal entries match this date range.' : 'No journal entries posted yet. Create a balanced entry to start your ledger.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
+          {journalsPage.pagination}
         </Paper>
       )}
 
@@ -441,6 +457,7 @@ export function AccountingCore({
 }
 
 function TrialBalanceTable({ rows, currencyCode }: { rows: TrialBalanceRow[]; currencyCode: string }) {
+  const rowsPage = usePaginatedRows(rows);
   const totals = useMemo(() => rows.reduce(
     (result, row) => ({ debits: result.debits + row.debits, credits: result.credits + row.credits }),
     { debits: 0, credits: 0 },
@@ -454,7 +471,7 @@ function TrialBalanceTable({ rows, currencyCode }: { rows: TrialBalanceRow[]; cu
           <Table size="small" aria-label="Trial balance report">
             <TableHead><TableRow><TableCell>Code</TableCell><TableCell>Account</TableCell><TableCell>Type</TableCell><TableCell align="right">Debits</TableCell><TableCell align="right">Credits</TableCell><TableCell align="right">Balance</TableCell></TableRow></TableHead>
             <TableBody>
-              {rows.map((row) => (
+              {rowsPage.visibleRows.map((row) => (
                 <TableRow key={row.accountId}>
                   <TableCell className="account-code">{row.code}</TableCell><TableCell>{row.name}</TableCell><TableCell>{row.accountType}</TableCell>
                   <TableCell align="right">{money(row.debits, currencyCode)}</TableCell>
@@ -471,12 +488,14 @@ function TrialBalanceTable({ rows, currencyCode }: { rows: TrialBalanceRow[]; cu
             </TableBody>
           </Table>
         </TableContainer>
+        {rowsPage.pagination}
       </Paper>
     </>
   );
 }
 
 function CashFlowTable({ report, currencyCode }: { report: CashFlowReport; currencyCode: string }) {
+  const months = usePaginatedRows(report.months);
   const summary = [
     { title: 'Opening cash', amount: report.openingCash },
     { title: 'Cash inflows', amount: report.cashInflows },
@@ -499,7 +518,7 @@ function CashFlowTable({ report, currencyCode }: { report: CashFlowReport; curre
           <Table size="small" aria-label="Cash flow by month">
             <TableHead><TableRow><TableCell>Month</TableCell><TableCell align="right">Cash inflows</TableCell><TableCell align="right">Cash outflows</TableCell><TableCell align="right">Net change</TableCell></TableRow></TableHead>
             <TableBody>
-              {report.months.map((month) => (
+              {months.visibleRows.map((month) => (
                 <TableRow key={month.month}>
                   <TableCell>{new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(new Date(`${month.month}-01T12:00:00`))}</TableCell>
                   <TableCell align="right">{money(month.inflows, currencyCode)}</TableCell>
@@ -516,6 +535,7 @@ function CashFlowTable({ report, currencyCode }: { report: CashFlowReport; curre
             </TableBody>
           </Table>
         </TableContainer>
+        {months.pagination}
       </Paper>
       <Typography className="cash-flow-note" color="text.secondary">
         Cash movements are netted per journal across accounts marked as cash or bank, so transfers between those accounts do not inflate inflows or outflows.
@@ -663,31 +683,41 @@ function ReverseJournalDialog({
 }
 
 function ProfitAndLossTable({ report, currencyCode }: { report: ProfitAndLossReport; currencyCode: string }) {
+  const rows = usePaginatedRows([
+    ...report.revenue.map((row) => ({ section: 'Revenue', row })),
+    ...report.expenses.map((row) => ({ section: 'Expenses', row })),
+  ]);
   return (
     <Paper className="accounting-table-panel" elevation={0}>
       <TableContainer>
         <Table size="small" aria-label="Profit and loss statement">
           <TableHead><TableRow><TableCell>Account</TableCell><TableCell align="right">Amount</TableCell></TableRow></TableHead>
           <TableBody>
-            <TableRow className="accounting-total-row"><TableCell colSpan={2}>Revenue</TableCell></TableRow>
-            {report.revenue.map((row) => (
-              <TableRow key={row.accountId}><TableCell><span className="account-code">{row.code}</span> · {row.name}</TableCell><TableCell align="right">{money(row.amount, currencyCode)}</TableCell></TableRow>
+            {rows.visibleRows.map(({ section, row }, index) => (
+              <Fragment key={row.accountId}>
+                {(index === 0 || rows.visibleRows[index - 1].section !== section) && (
+                  <TableRow className="accounting-total-row"><TableCell colSpan={2}>{section}</TableCell></TableRow>
+                )}
+                <TableRow><TableCell><span className="account-code">{row.code}</span> · {row.name}</TableCell><TableCell align="right">{money(row.amount, currencyCode)}</TableCell></TableRow>
+              </Fragment>
             ))}
             <TableRow className="accounting-total-row"><TableCell>Total revenue</TableCell><TableCell align="right">{money(report.totalRevenue, currencyCode)}</TableCell></TableRow>
-            <TableRow className="accounting-total-row"><TableCell colSpan={2}>Expenses</TableCell></TableRow>
-            {report.expenses.map((row) => (
-              <TableRow key={row.accountId}><TableCell><span className="account-code">{row.code}</span> · {row.name}</TableCell><TableCell align="right">{money(row.amount, currencyCode)}</TableCell></TableRow>
-            ))}
             <TableRow className="accounting-total-row"><TableCell>Total expenses</TableCell><TableCell align="right">{money(report.totalExpenses, currencyCode)}</TableCell></TableRow>
             <TableRow className="accounting-total-row"><TableCell>Net profit</TableCell><TableCell align="right">{money(report.netProfit, currencyCode)}</TableCell></TableRow>
           </TableBody>
         </Table>
       </TableContainer>
+      {rows.pagination}
     </Paper>
   );
 }
 
 function BalanceSheetTable({ report, currencyCode }: { report: BalanceSheetReport; currencyCode: string }) {
+  const rows = usePaginatedRows([
+    ...report.assets.map((row) => ({ section: 'Assets', row })),
+    ...report.liabilities.map((row) => ({ section: 'Liabilities', row })),
+    ...report.equity.map((row) => ({ section: 'Equity', row })),
+  ]);
   return (
     <>
       {!report.balanced && <Alert severity="error" sx={{ mb: 2 }}>The balance sheet is out of balance. Do not rely on these totals until the issue is resolved.</Alert>}
@@ -696,47 +726,40 @@ function BalanceSheetTable({ report, currencyCode }: { report: BalanceSheetRepor
           <Table size="small" aria-label="Balance sheet">
             <TableHead><TableRow><TableCell>Account</TableCell><TableCell align="right">Amount</TableCell></TableRow></TableHead>
             <TableBody>
-              <StatementSection title="Assets" rows={report.assets} currencyCode={currencyCode} />
+              {rows.visibleRows.map(({ section, row }, index) => (
+                <Fragment key={row.accountId}>
+                  {(index === 0 || rows.visibleRows[index - 1].section !== section) && (
+                    <TableRow className="accounting-total-row"><TableCell colSpan={2}>{section}</TableCell></TableRow>
+                  )}
+                  <TableRow><TableCell><span className="account-code">{row.code}</span> · {row.name}</TableCell><TableCell align="right">{money(row.amount, currencyCode)}</TableCell></TableRow>
+                </Fragment>
+              ))}
               <TableRow className="accounting-total-row"><TableCell>Total assets</TableCell><TableCell align="right">{money(report.totalAssets, currencyCode)}</TableCell></TableRow>
-              <StatementSection title="Liabilities" rows={report.liabilities} currencyCode={currencyCode} />
-              <StatementSection title="Equity" rows={report.equity} currencyCode={currencyCode} />
               <TableRow><TableCell>Accumulated earnings</TableCell><TableCell align="right">{money(report.accumulatedEarnings, currencyCode)}</TableCell></TableRow>
               <TableRow className="accounting-total-row"><TableCell>Total liabilities and equity</TableCell><TableCell align="right">{money(report.totalLiabilitiesAndEquity, currencyCode)}</TableCell></TableRow>
             </TableBody>
           </Table>
         </TableContainer>
+        {rows.pagination}
       </Paper>
     </>
   );
 }
 
-function StatementSection({
-  title,
-  rows,
-  currencyCode,
-}: {
-  title: string;
-  rows: StatementRow[];
-  currencyCode: string;
-}) {
-  return (
-    <>
-      <TableRow className="accounting-total-row"><TableCell colSpan={2}>{title}</TableCell></TableRow>
-      {rows.map((row) => (
-        <TableRow key={row.accountId}><TableCell><span className="account-code">{row.code}</span> · {row.name}</TableCell><TableCell align="right">{money(row.amount, currencyCode)}</TableCell></TableRow>
-      ))}
-    </>
-  );
-}
-
 function LedgerTable({ rows, currencyCode, normalBalance }: { rows: LedgerLine[]; currencyCode: string; normalBalance: string }) {
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const filteredRows = filterRowsByDateRange(rows, (row) => row.entryDate, from, to);
+  const rowsPage = usePaginatedRows(filteredRows, `${from}:${to}`);
   return (
     <Paper className="accounting-table-panel" elevation={0}>
+      <DateRangeFilter label="Account ledger" from={from} to={to}
+        onFromChange={setFrom} onToChange={setTo} total={rows.length} visible={filteredRows.length} />
       <TableContainer>
         <Table size="small" aria-label="Account ledger">
           <TableHead><TableRow><TableCell>Date</TableCell><TableCell>Reference</TableCell><TableCell>Description</TableCell><TableCell align="right">Debit</TableCell><TableCell align="right">Credit</TableCell><TableCell align="right">Running balance</TableCell></TableRow></TableHead>
           <TableBody>
-            {rows.map((row) => (
+            {rowsPage.visibleRows.map((row) => (
               <TableRow key={`${row.journalId}-${row.reference}`}>
                 <TableCell>{row.entryDate}</TableCell><TableCell className="account-code">{row.reference}</TableCell>
                 <TableCell>{row.lineDescription || row.description}</TableCell>
@@ -744,10 +767,11 @@ function LedgerTable({ rows, currencyCode, normalBalance }: { rows: LedgerLine[]
                 <TableCell align="right">{money(Math.abs(row.runningBalance), currencyCode)} {row.runningBalance < 0 ? (normalBalance === 'DEBIT' ? 'Cr' : 'Dr') : (normalBalance === 'DEBIT' ? 'Dr' : 'Cr')}</TableCell>
               </TableRow>
             ))}
-            {!rows.length && <TableRow><TableCell colSpan={6}>No posted activity for this account in the active financial year.</TableCell></TableRow>}
+            {!filteredRows.length && <TableRow><TableCell colSpan={6}>{rows.length ? 'No ledger entries match this date range.' : 'No posted activity for this account in the active financial year.'}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>
+      {rowsPage.pagination}
     </Paper>
   );
 }
@@ -840,6 +864,8 @@ function JournalDialog({
   const [entryDate, setEntryDate] = useState(localDate());
   const [description, setDescription] = useState('');
   const [lines, setLines] = useState<EntryDraftLine[]>([]);
+  const [costCentres, setCostCentres] = useState<CostCentreOption[]>([]);
+  const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const debitTotal = lines.reduce((sum, line) => sum + Number(line.debit || 0), 0);
@@ -847,10 +873,29 @@ function JournalDialog({
   const balanced = debitTotal > 0 && Math.abs(debitTotal - creditTotal) < 0.0001;
 
   useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    Promise.all([
+      fetch(`/v1/companies/${companyId}/cost-centres`, { credentials: 'include', signal: controller.signal })
+        .then((response) => readResponse(response, 'Could not load cost centres.') as Promise<CostCentreOption[]>),
+      fetch(`/v1/companies/${companyId}/projects`, { credentials: 'include', signal: controller.signal })
+        .then((response) => readResponse(response, 'Could not load projects.') as Promise<ProjectOption[]>),
+    ])
+      .then(([centreRows, projectRows]) => {
+        setCostCentres(centreRows.filter((centre) => centre.active));
+        setProjects(projectRows.filter((project) => project.status === 'ACTIVE'));
+      })
+      .catch((cause) => {
+        if (cause instanceof Error && cause.name !== 'AbortError') setError(cause.message);
+      });
+    return () => controller.abort();
+  }, [open, companyId]);
+
+  useEffect(() => {
     if (open && !lines.length) {
       setLines([
-        { accountId: defaultAccounts.cash, description: '', debit: '', credit: '' },
-        { accountId: defaultAccounts.revenue, description: '', debit: '', credit: '' },
+        { accountId: defaultAccounts.cash, description: '', debit: '', credit: '', costCentreId: '', projectId: '' },
+        { accountId: defaultAccounts.revenue, description: '', debit: '', credit: '', costCentreId: '', projectId: '' },
       ]);
     }
   }, [open, defaultAccounts, lines.length]);
@@ -916,18 +961,26 @@ function JournalDialog({
             <TextField required label="Description" value={description} onChange={(event) => setDescription(event.target.value)} />
           </Box>
           <Box className="journal-lines">
-            <Box className="journal-line-head"><span>Account</span><span>Line details</span><span>Debit</span><span>Credit</span></Box>
+            <Box className="journal-line-head"><span>Account</span><span>Line details</span><span>Cost centre</span><span>Project</span><span>Debit</span><span>Credit</span></Box>
             {lines.map((line, index) => (
               <Box className="journal-line" key={index}>
                 <TextField select required label="Account" value={line.accountId} onChange={(event) => updateLine(index, 'accountId', event.target.value)}>
                   {accounts.map((account) => <MenuItem key={account.id} value={account.id}>{account.code} · {account.name}</MenuItem>)}
                 </TextField>
                 <TextField label="Line details" value={line.description} onChange={(event) => updateLine(index, 'description', event.target.value)} />
+                <TextField select label="Cost centre" value={line.costCentreId} onChange={(event) => updateLine(index, 'costCentreId', event.target.value)}>
+                  <MenuItem value="">None</MenuItem>
+                  {costCentres.map((centre) => <MenuItem key={centre.id} value={centre.id}>{centre.code} · {centre.name}</MenuItem>)}
+                </TextField>
+                <TextField select label="Project" value={line.projectId} onChange={(event) => updateLine(index, 'projectId', event.target.value)}>
+                  <MenuItem value="">None</MenuItem>
+                  {projects.map((project) => <MenuItem key={project.id} value={project.id}>{project.code} · {project.name}</MenuItem>)}
+                </TextField>
                 <TextField type="number" label="Debit" value={line.debit} onChange={(event) => updateLine(index, 'debit', event.target.value)} slotProps={{ htmlInput: { min: 0, step: '0.0001' } }} />
                 <TextField type="number" label="Credit" value={line.credit} onChange={(event) => updateLine(index, 'credit', event.target.value)} slotProps={{ htmlInput: { min: 0, step: '0.0001' } }} />
               </Box>
             ))}
-            <Button className="journal-add-line" startIcon={<Add />} onClick={() => setLines((current) => [...current, { accountId: accounts[0]?.id ?? '', description: '', debit: '', credit: '' }])}>Add line</Button>
+            <Button className="journal-add-line" startIcon={<Add />} onClick={() => setLines((current) => [...current, { accountId: accounts[0]?.id ?? '', description: '', debit: '', credit: '', costCentreId: '', projectId: '' }])}>Add line</Button>
           </Box>
           <Box className={`journal-balance${balanced ? ' balanced' : ''}`}>
             <span>Debits <strong>{money(debitTotal, currencyCode)}</strong></span>

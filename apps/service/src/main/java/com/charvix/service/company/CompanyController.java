@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -54,11 +56,29 @@ public class CompanyController {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    @PutMapping("/{companyId}/settings")
+    public CompanyService.CompanySummary updateSettings(
+            @CookieValue(name = "CHARVIX_SESSION", required = false) String sessionToken,
+            @PathVariable String companyId,
+            @Valid @RequestBody UpdateCompanySettingsBody body
+    ) {
+        return companyService.updateSettings(sessionToken, companyId, new CompanyService.UpdateCompanySettingsRequest(
+                body.companyName(), body.branchName(), body.currencyCode()
+        ));
+    }
+
     public record CreateCompanyBody(
             @NotBlank @Size(max = 160) String companyName,
             @NotBlank @Size(max = 120) String branchName,
             @NotBlank @Pattern(regexp = "^[A-Z]{3}$") String currencyCode,
             @NotNull LocalDate financialYearStart
+    ) {
+    }
+
+    public record UpdateCompanySettingsBody(
+            @NotBlank @Size(max = 160) String companyName,
+            @NotBlank @Size(max = 120) String branchName,
+            @NotBlank @Pattern(regexp = "^[A-Z]{3}$") String currencyCode
     ) {
     }
 }
@@ -69,6 +89,18 @@ class CompanyExceptionHandler {
     ResponseEntity<Map<String, String>> unauthenticated() {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("error", "Authentication required"));
+    }
+
+    @ExceptionHandler(CompanyService.CompanyAccessDeniedException.class)
+    ResponseEntity<Map<String, String>> accessDenied() {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Map.of("error", "Company owner access required"));
+    }
+
+    @ExceptionHandler(CompanyService.CompanySettingsConflictException.class)
+    ResponseEntity<Map<String, String>> settingsConflict(CompanyService.CompanySettingsConflictException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("error", exception.getMessage()));
     }
 
     @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)

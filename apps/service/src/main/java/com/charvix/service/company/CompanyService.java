@@ -118,6 +118,80 @@ public class CompanyService {
         );
     }
 
+    @Transactional
+    public CompanySummary updateSettings(
+            String sessionToken,
+            String companyId,
+            UpdateCompanySettingsRequest request
+    ) {
+        AuthUser user = requireUser(sessionToken);
+        List<String> roles = jdbc.query("""
+                SELECT role FROM charvix_one.company_memberships
+                WHERE company_id = ? AND user_id = ? AND status = 'active'
+                """, (result, row) -> result.getString("role"), companyId, user.getId());
+        if (roles.size() != 1 || !"OWNER".equals(roles.getFirst())) {
+            throw new CompanyAccessDeniedException();
+        }
+
+        String oldCompanyName = jdbc.queryForObject(
+                "SELECT name FROM charvix_one.companies WHERE id = ?", String.class, companyId);
+        String oldCurrencyCode = jdbc.queryForObject(
+                "SELECT currency_code FROM charvix_one.companies WHERE id = ?", String.class, companyId).trim();
+        String oldBranchName = jdbc.queryForObject("""
+                SELECT name FROM charvix_one.branches
+                WHERE company_id = ? AND is_head_office = TRUE
+                """, String.class, companyId);
+        String companyName = request.companyName().trim();
+        String branchName = request.branchName().trim();
+        String currencyCode = request.currencyCode().trim().toUpperCase();
+        if (!oldCurrencyCode.equals(currencyCode)) {
+            Integer postedEntries = jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM charvix_one.journal_entries
+                    WHERE company_id = ?
+                    """, Integer.class, companyId);
+            if (postedEntries != null && postedEntries > 0) {
+                throw new CompanySettingsConflictException(
+                        "Reporting currency cannot be changed after journal entries have been posted.");
+            }
+        }
+
+        jdbc.update("""
+                UPDATE charvix_one.companies
+                SET name = ?, currency_code = ?
+                WHERE id = ?
+                """, companyName, currencyCode, companyId);
+        jdbc.update("""
+                UPDATE charvix_one.branches
+                SET name = ?
+                WHERE company_id = ? AND is_head_office = TRUE
+                """, branchName, companyId);
+        try {
+            String details = objectMapper.writeValueAsString(Map.of(
+                    "before", Map.of(
+                            "companyName", oldCompanyName,
+                            "branchName", oldBranchName,
+                            "currencyCode", oldCurrencyCode
+                    ),
+                    "after", Map.of(
+                            "companyName", companyName,
+                            "branchName", branchName,
+                            "currencyCode", currencyCode
+                    )
+            ));
+            jdbc.update("""
+                    INSERT INTO charvix_one.audit_events (company_id, actor_user_id, event_type, details)
+                    VALUES (?, ?, 'company.settings.updated', ?)
+                    """, companyId, user.getId(), details);
+        } catch (JsonProcessingException impossible) {
+            throw new IllegalStateException("Could not record company settings audit details", impossible);
+        }
+
+        return listForSession(sessionToken).stream()
+                .filter(company -> company.id().equals(companyId))
+                .findFirst()
+                .orElseThrow(CompanyAccessDeniedException::new);
+    }
+
     private AuthUser requireUser(String sessionToken) {
         return authService.findSessionUser(sessionToken)
                 .orElseThrow(CompanyService::unauthenticated);
@@ -147,6 +221,13 @@ public class CompanyService {
     ) {
     }
 
+    public record UpdateCompanySettingsRequest(
+            String companyName,
+            String branchName,
+            String currencyCode
+    ) {
+    }
+
     public record CompanySummary(
             String id,
             String name,
@@ -160,5 +241,14 @@ public class CompanyService {
     }
 
     public static class UnauthenticatedException extends RuntimeException {
+    }
+
+    public static class CompanyAccessDeniedException extends RuntimeException {
+    }
+
+    public static class CompanySettingsConflictException extends RuntimeException {
+        public CompanySettingsConflictException(String message) {
+            super(message);
+        }
     }
 }

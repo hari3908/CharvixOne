@@ -32,6 +32,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/health").permitAll()
                         .requestMatchers("/v1/auth/**").permitAll()
                         .requestMatchers("/v1/companies/**").permitAll()
+                        .requestMatchers("/v1/personal/**").permitAll()
                         .anyRequest().denyAll())
                 .build();
     }
@@ -45,7 +46,7 @@ public class SecurityConfiguration {
                 .map(String::trim)
                 .filter(origin -> !origin.isEmpty())
                 .toList());
-        configuration.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Content-Type"));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
@@ -53,6 +54,7 @@ public class SecurityConfiguration {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/v1/auth/**", configuration);
         source.registerCorsConfiguration("/v1/companies/**", configuration);
+        source.registerCorsConfiguration("/v1/personal/**", configuration);
         return source;
     }
 }

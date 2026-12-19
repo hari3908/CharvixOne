@@ -1,0 +1,715 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Add, AccountBalanceWalletOutlined, SavingsOutlined, TrendingDownOutlined, TrendingUpOutlined } from '@mui/icons-material';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  MenuItem,
+  Paper,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TablePagination,
+  TableRow,
+  Tab,
+  Tabs,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+
+type Overview = {
+  currencyCode: string;
+  assets: number;
+  liabilities: number;
+  netWorth: number;
+  monthIncome: number;
+  monthExpenses: number;
+  accountCount: number;
+};
+type Account = { id: string; name: string; accountType: 'ASSET' | 'LIABILITY'; openingBalance: number; balance: number };
+type Transaction = {
+  id: string; accountId: string; accountName: string; transactionDate: string;
+  direction: 'INCOME' | 'EXPENSE'; amount: number; category: string; description: string;
+};
+type Budget = { id: string; monthStart: string; category: string; limitAmount: number; spent: number; remaining: number };
+type Goal = { id: string; name: string; targetAmount: number; savedAmount: number; dueDate: string | null };
+type RecurringTransaction = {
+  id: string; accountId: string; accountName: string; nextRunDate: string;
+  direction: 'INCOME' | 'EXPENSE'; amount: number; category: string;
+  description: string; intervalMonths: number; active: boolean;
+};
+type Reminder = { id: string; title: string; dueDate: string; completed: boolean };
+type PersonalCard = {
+  id: string; accountId: string; displayName: string; issuer: string; lastFour: string;
+  creditLimit: number; outstandingBalance: number; availableCredit: number;
+  statementDay: number; paymentDueDay: number;
+};
+type PersonalLoan = {
+  id: string; accountId: string; name: string; lender: string; originalPrincipal: number;
+  annualInterestRate: number; termMonths: number; monthlyPayment: number;
+  outstandingPrincipal: number; interestPaid: number; nextPaymentDate: string | null;
+  paymentsMade: number; closed: boolean;
+};
+type PersonalImportSummary = { importedCount: number; duplicateFile: boolean };
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    credentials: 'include',
+    headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers },
+  });
+  const text = await response.text();
+  let payload: unknown;
+  if (text) {
+    try { payload = JSON.parse(text); }
+    catch { throw new Error(response.ok ? 'The server returned an unreadable response.' : `Request failed (HTTP ${response.status}).`); }
+  }
+  if (!response.ok) {
+    const message = typeof payload === 'object' && payload !== null && 'error' in payload &&
+      typeof payload.error === 'string' ? payload.error : `Request failed (HTTP ${response.status}).`;
+    throw new Error(message);
+  }
+  return payload as T;
+}
+
+function localDate() {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+export function PersonalFinanceWorkspace() {
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [recurringTransactions, setRecurringTransactions] = useState<RecurringTransaction[]>([]);
+  const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [cards, setCards] = useState<PersonalCard[]>([]);
+  const [loans, setLoans] = useState<PersonalLoan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [accountName, setAccountName] = useState('');
+  const [accountType, setAccountType] = useState<'ASSET' | 'LIABILITY'>('ASSET');
+  const [openingBalance, setOpeningBalance] = useState('0');
+  const [accountId, setAccountId] = useState('');
+  const [date, setDate] = useState(localDate());
+  const [direction, setDirection] = useState<'INCOME' | 'EXPENSE'>('EXPENSE');
+  const [amount, setAmount] = useState('');
+  const [category, setCategory] = useState('');
+  const [description, setDescription] = useState('');
+  const [budgetMonth, setBudgetMonth] = useState(`${localDate().slice(0, 7)}-01`);
+  const [budgetCategory, setBudgetCategory] = useState('');
+  const [budgetLimit, setBudgetLimit] = useState('');
+  const [goalName, setGoalName] = useState('');
+  const [goalTarget, setGoalTarget] = useState('');
+  const [goalDueDate, setGoalDueDate] = useState('');
+  const [currencyCode, setCurrencyCode] = useState('USD');
+  const [recurringDate, setRecurringDate] = useState(localDate());
+  const [recurringDirection, setRecurringDirection] = useState<'INCOME' | 'EXPENSE'>('EXPENSE');
+  const [recurringAmount, setRecurringAmount] = useState('');
+  const [recurringCategory, setRecurringCategory] = useState('');
+  const [recurringDescription, setRecurringDescription] = useState('');
+  const [recurringInterval, setRecurringInterval] = useState('1');
+  const [reminderTitle, setReminderTitle] = useState('');
+  const [reminderDate, setReminderDate] = useState(localDate());
+  const [cardName, setCardName] = useState('');
+  const [cardIssuer, setCardIssuer] = useState('');
+  const [cardLastFour, setCardLastFour] = useState('');
+  const [cardLimit, setCardLimit] = useState('');
+  const [cardStatementDay, setCardStatementDay] = useState('15');
+  const [cardDueDay, setCardDueDay] = useState('28');
+  const [loanName, setLoanName] = useState('');
+  const [loanLender, setLoanLender] = useState('');
+  const [loanPrincipal, setLoanPrincipal] = useState('');
+  const [loanAnnualRate, setLoanAnnualRate] = useState('');
+  const [loanTermMonths, setLoanTermMonths] = useState('36');
+  const [loanFirstPaymentDate, setLoanFirstPaymentDate] = useState(localDate());
+  const [loanProceedsAccountId, setLoanProceedsAccountId] = useState('');
+  const [loanPaymentAccountId, setLoanPaymentAccountId] = useState('');
+  const [activeTab, setActiveTab] = useState(0);
+  const [transactionPage, setTransactionPage] = useState(0);
+  const [budgetPage, setBudgetPage] = useState(0);
+  const [transactionFrom, setTransactionFrom] = useState('');
+  const [transactionTo, setTransactionTo] = useState('');
+  const [budgetFrom, setBudgetFrom] = useState('');
+  const [budgetTo, setBudgetTo] = useState('');
+  const rowsPerPage = 6;
+  const filteredTransactions = useMemo(
+    () => filterRowsByDateRange(transactions, (transaction) => transaction.transactionDate, transactionFrom, transactionTo),
+    [transactions, transactionFrom, transactionTo],
+  );
+  const filteredBudgets = useMemo(
+    () => filterRowsByDateRange(budgets, (budget) => budget.monthStart, budgetFrom, budgetTo),
+    [budgets, budgetFrom, budgetTo],
+  );
+
+  const formatMoney = useMemo(() => new Intl.NumberFormat(undefined, {
+    style: 'currency', currency: overview?.currencyCode ?? currencyCode,
+  }), [overview?.currencyCode, currencyCode]);
+
+  async function loadData() {
+    const [summary, accountRows, transactionRows, budgetRows, goalRows, settings, recurringRows, reminderRows, cardRows, loanRows] = await Promise.all([
+      request<Overview>('/v1/personal/overview'),
+      request<Account[]>('/v1/personal/accounts'),
+      request<Transaction[]>('/v1/personal/transactions'),
+      request<Budget[]>('/v1/personal/budgets'),
+      request<Goal[]>('/v1/personal/goals'),
+      request<{ currencyCode: string }>('/v1/personal/settings'),
+      request<RecurringTransaction[]>('/v1/personal/recurring-transactions'),
+      request<Reminder[]>('/v1/personal/reminders'),
+      request<PersonalCard[]>('/v1/personal/cards'),
+      request<PersonalLoan[]>('/v1/personal/loans'),
+    ]);
+    setOverview(summary);
+    setAccounts(accountRows);
+    setTransactions(transactionRows);
+    setBudgets(budgetRows);
+    setGoals(goalRows);
+    setRecurringTransactions(recurringRows);
+    setReminders(reminderRows);
+    setCards(cardRows);
+    setLoans(loanRows);
+    setCurrencyCode(settings.currencyCode);
+    if (!accountId && accountRows.length) setAccountId(accountRows[0].id);
+    const firstAsset = accountRows.find((account) => account.accountType === 'ASSET');
+    if (firstAsset) {
+      if (!loanProceedsAccountId) setLoanProceedsAccountId(firstAsset.id);
+      if (!loanPaymentAccountId) setLoanPaymentAccountId(firstAsset.id);
+    }
+  }
+
+  useEffect(() => {
+    let active = true;
+    loadData().catch((cause) => {
+      if (active) setError(cause instanceof Error ? cause.message : 'Could not load personal finances.');
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => { setTransactionPage(0); }, [transactionFrom, transactionTo]);
+  useEffect(() => { setBudgetPage(0); }, [budgetFrom, budgetTo]);
+
+  async function submit(action: () => Promise<unknown>, success: string) {
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      await action();
+      await loadData();
+      setNotice(success);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The change could not be saved.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function createAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submit(() => request('/v1/personal/accounts', {
+      method: 'POST',
+      body: JSON.stringify({ name: accountName.trim(), accountType, openingBalance: Number(openingBalance) }),
+    }), 'Personal account added.');
+    setAccountName('');
+  }
+
+  function createTransaction(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submit(() => request('/v1/personal/transactions', {
+      method: 'POST',
+      body: JSON.stringify({
+        accountId, transactionDate: date, direction, amount: Number(amount),
+        category: category.trim(), description: description.trim(),
+      }),
+    }), 'Transaction recorded.');
+    setAmount('');
+    setCategory('');
+    setDescription('');
+  }
+
+  function createBudget(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submit(() => request('/v1/personal/budgets', {
+      method: 'POST',
+      body: JSON.stringify({ monthStart: budgetMonth, category: budgetCategory.trim(), limitAmount: Number(budgetLimit) }),
+    }), 'Monthly category budget saved.');
+    setBudgetCategory('');
+    setBudgetLimit('');
+  }
+
+  function createGoal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submit(() => request('/v1/personal/goals', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: goalName.trim(), targetAmount: Number(goalTarget), savedAmount: 0,
+        dueDate: goalDueDate || null,
+      }),
+    }), 'Savings goal created.');
+    setGoalName('');
+    setGoalTarget('');
+    setGoalDueDate('');
+  }
+
+  function createRecurringTransaction(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submit(() => request('/v1/personal/recurring-transactions', {
+      method: 'POST',
+      body: JSON.stringify({
+        accountId, startDate: recurringDate, direction: recurringDirection,
+        amount: Number(recurringAmount), category: recurringCategory.trim(),
+        description: recurringDescription.trim(), intervalMonths: Number(recurringInterval),
+      }),
+    }), 'Recurring transaction scheduled.');
+    setRecurringAmount('');
+    setRecurringCategory('');
+    setRecurringDescription('');
+  }
+
+  function createReminder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submit(() => request('/v1/personal/reminders', {
+      method: 'POST',
+      body: JSON.stringify({ title: reminderTitle.trim(), dueDate: reminderDate }),
+    }), 'Reminder created.');
+    setReminderTitle('');
+  }
+
+  function createCard(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submit(() => request('/v1/personal/cards', {
+      method: 'POST',
+      body: JSON.stringify({
+        displayName: cardName.trim(), issuer: cardIssuer.trim(), lastFour: cardLastFour,
+        creditLimit: Number(cardLimit), statementDay: Number(cardStatementDay),
+        paymentDueDay: Number(cardDueDay),
+      }),
+    }), 'Credit card added. Record card charges as expenses and repayments as income on its liability account.');
+    setCardName('');
+    setCardIssuer('');
+    setCardLastFour('');
+    setCardLimit('');
+  }
+
+  function createLoan(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submit(() => request('/v1/personal/loans', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: loanName.trim(), lender: loanLender.trim(), principal: Number(loanPrincipal),
+        annualInterestRate: Number(loanAnnualRate), termMonths: Number(loanTermMonths),
+        firstPaymentDate: loanFirstPaymentDate, proceedsAccountId: loanProceedsAccountId,
+      }),
+    }), 'Loan added with a monthly EMI schedule. Record each due EMI manually.');
+    setLoanName('');
+    setLoanLender('');
+    setLoanPrincipal('');
+    setLoanAnnualRate('');
+  }
+
+  function recordLoanPayment(loan: PersonalLoan) {
+    void submit(() => request(`/v1/personal/loans/${loan.id}/payments`, {
+      method: 'POST',
+      body: JSON.stringify({ paymentAccountId: loanPaymentAccountId }),
+    }), 'EMI recorded; principal and interest were applied to your personal accounts.');
+  }
+
+  async function addGoalSavings(goal: Goal) {
+    const increment = Number(window.prompt(`How much would you like to add to “${goal.name}”?`, '50'));
+    if (!Number.isFinite(increment) || increment <= 0) return;
+    await submit(() => request(`/v1/personal/goals/${goal.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ savedAmount: goal.savedAmount + increment }),
+    }), 'Savings goal progress updated.');
+  }
+
+  async function importTransactionsCsv(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.csv') || file.size > 2_000_000) {
+      setError('Choose a CSV file smaller than 2 MB.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await request<PersonalImportSummary>('/v1/personal/transactions/imports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/csv' },
+        body: await file.text(),
+      });
+      await loadData();
+      setNotice(result.duplicateFile
+        ? 'This CSV was already imported; no duplicate transactions were created.'
+        : `${result.importedCount} personal transaction(s) imported.`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The CSV import could not be completed.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) return <Box className="accounting-loading"><CircularProgress size={26} /></Box>;
+
+  return (
+    <Box className="personal-finance-workspace">
+      <Box className="accounting-page-heading">
+        <Box>
+          <Typography className="accounting-kicker">PRIVATE PERSONAL WORKSPACE</Typography>
+          <Typography component="h1" variant="h4">Personal finances</Typography>
+          <Typography color="text.secondary">Your personal accounts and budgets are separate from company books.</Typography>
+        </Box>
+        <TextField select size="small" label="Currency" value={currencyCode} onChange={(event) => {
+          const next = event.target.value;
+          void submit(() => request('/v1/personal/settings', {
+            method: 'PUT', body: JSON.stringify({ currencyCode: next }),
+          }), 'Personal currency updated.');
+        }}>
+          {['USD', 'INR', 'EUR', 'GBP', 'CAD', 'AUD'].map((code) => <MenuItem key={code} value={code}>{code}</MenuItem>)}
+        </TextField>
+      </Box>
+      {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
+      {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
+      <Tabs value={activeTab} onChange={(_, value: number) => setActiveTab(value)} variant="scrollable" scrollButtons="auto" aria-label="Personal finance sections" className="personal-finance-tabs">
+        <Tab label="Dashboard" />
+        <Tab label="Accounts & loans" />
+        <Tab label="Transactions" />
+        <Tab label="Budgets & goals" />
+        <Tab label="Schedules & reminders" />
+      </Tabs>
+      <Box className="personal-finance-tab-content">
+        {activeTab === 0 && (
+          <>
+            <Box className="overview-metrics personal-metrics">
+              <Metric title="Net worth" value={formatMoney.format(overview?.netWorth ?? 0)} icon={<AccountBalanceWalletOutlined />} />
+              <Metric title="Assets" value={formatMoney.format(overview?.assets ?? 0)} icon={<TrendingUpOutlined />} />
+              <Metric title="Liabilities" value={formatMoney.format(overview?.liabilities ?? 0)} icon={<TrendingDownOutlined />} />
+              <Metric title="This month" value={`${formatMoney.format(overview?.monthIncome ?? 0)} in · ${formatMoney.format(overview?.monthExpenses ?? 0)} out`} icon={<SavingsOutlined />} />
+            </Box>
+            <Box className="personal-finance-grid">
+              <Paper className="personal-finance-panel" elevation={0}>
+                <Typography variant="subtitle1">Account balances</Typography>
+                <Stack className="personal-account-list">
+                  {accounts.slice(0, 5).map((account) => (
+                    <Box className="personal-account-row" key={account.id}>
+                      <Box><strong>{account.name}</strong><span>{account.accountType === 'ASSET' ? 'Asset' : 'Liability'}</span></Box>
+                      <strong>{formatMoney.format(account.balance)}</strong>
+                    </Box>
+                  ))}
+                  {!accounts.length && <Typography color="text.secondary">Add an account to begin tracking balances.</Typography>}
+                </Stack>
+                {accounts.length > 5 && <Button size="small" onClick={() => setActiveTab(1)}>View all accounts</Button>}
+              </Paper>
+              <Paper className="personal-finance-panel" elevation={0}>
+                <Typography variant="subtitle1">Recent transactions</Typography>
+                <Stack className="personal-account-list">
+                  {transactions.slice(0, 5).map((transaction) => (
+                    <Box className="personal-account-row" key={transaction.id}>
+                      <Box><strong>{transaction.description}</strong><span>{transaction.transactionDate} · {transaction.category}</span></Box>
+                      <strong className={transaction.direction === 'INCOME' ? 'personal-income' : 'personal-expense'}>
+                        {transaction.direction === 'INCOME' ? '+' : '−'}{formatMoney.format(transaction.amount)}
+                      </strong>
+                    </Box>
+                  ))}
+                  {!transactions.length && <Typography color="text.secondary">Your recorded transactions will appear here.</Typography>}
+                </Stack>
+                {transactions.length > 5 && <Button size="small" onClick={() => setActiveTab(2)}>View all transactions</Button>}
+              </Paper>
+            </Box>
+          </>
+        )}
+
+        {activeTab === 1 && (
+          <>
+            <Box className="personal-finance-grid">
+              <Paper className="personal-finance-panel" elevation={0}>
+                <Typography variant="subtitle1">Accounts</Typography>
+                <Stack className="personal-account-list">
+                  {accounts.map((account) => (
+                    <Box className="personal-account-row" key={account.id}>
+                      <Box><strong>{account.name}</strong><span>{account.accountType === 'ASSET' ? 'Asset' : 'Liability'}</span></Box>
+                      <strong>{formatMoney.format(account.balance)}</strong>
+                    </Box>
+                  ))}
+                  {!accounts.length && <Typography color="text.secondary">Add an account to begin tracking balances.</Typography>}
+                </Stack>
+                <Box component="form" className="personal-form" onSubmit={createAccount}>
+                  <TextField label="Account name" value={accountName} onChange={(event) => setAccountName(event.target.value)} required size="small" />
+                  <TextField select label="Type" value={accountType} onChange={(event) => setAccountType(event.target.value as 'ASSET' | 'LIABILITY')} size="small">
+                    <MenuItem value="ASSET">Asset</MenuItem><MenuItem value="LIABILITY">Liability</MenuItem>
+                  </TextField>
+                  <TextField label="Opening balance" type="number" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} slotProps={{ htmlInput: { min: 0, step: '0.01' } }} size="small" />
+                  <Button type="submit" variant="outlined" disabled={saving} startIcon={<Add />}>Add account</Button>
+                </Box>
+              </Paper>
+              <Paper className="personal-finance-panel" elevation={0}>
+                <Typography variant="subtitle1">Credit cards</Typography>
+                <Stack className="personal-account-list">
+                  {cards.map((card) => (
+                    <Box className="personal-account-row" key={card.id}>
+                      <Box><strong>{card.displayName} ···· {card.lastFour}</strong>
+                        <span>{card.issuer} · due day {card.paymentDueDay} · statement day {card.statementDay}</span>
+                        <span>{formatMoney.format(card.outstandingBalance)} outstanding · {formatMoney.format(card.availableCredit)} available</span>
+                      </Box>
+                    </Box>
+                  ))}
+                  {!cards.length && <Typography color="text.secondary">Add a card using only its last four digits; never enter a full card number.</Typography>}
+                </Stack>
+                <Box component="form" className="personal-form" onSubmit={createCard}>
+                  <TextField label="Card name" value={cardName} onChange={(event) => setCardName(event.target.value)} required size="small" />
+                  <TextField label="Issuer" value={cardIssuer} onChange={(event) => setCardIssuer(event.target.value)} required size="small" />
+                  <TextField label="Last four digits" value={cardLastFour} onChange={(event) => setCardLastFour(event.target.value.replace(/\D/g, '').slice(0, 4))} required size="small" slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4, pattern: '\\d{4}' } }} />
+                  <TextField label="Credit limit" type="number" value={cardLimit} onChange={(event) => setCardLimit(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
+                  <TextField label="Statement day (1–28)" type="number" value={cardStatementDay} onChange={(event) => setCardStatementDay(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 1, max: 28 } }} />
+                  <TextField label="Payment due day (1–28)" type="number" value={cardDueDay} onChange={(event) => setCardDueDay(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 1, max: 28 } }} />
+                  <Button type="submit" variant="outlined" disabled={saving}>Add credit card</Button>
+                </Box>
+              </Paper>
+            </Box>
+            <Paper className="personal-finance-panel" elevation={0}>
+              <Typography variant="subtitle1">Loans and EMI schedule</Typography>
+              <Typography color="text.secondary" variant="body2">
+                EMIs use a reducing-balance monthly rate. Recording a due payment debits the selected asset account and reduces loan principal; payments are never posted automatically.
+              </Typography>
+              <Box component="form" className="personal-form" onSubmit={createLoan}>
+                <TextField label="Loan name" value={loanName} onChange={(event) => setLoanName(event.target.value)} required size="small" />
+                <TextField label="Lender" value={loanLender} onChange={(event) => setLoanLender(event.target.value)} required size="small" />
+                <TextField label="Principal" type="number" value={loanPrincipal} onChange={(event) => setLoanPrincipal(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
+                <TextField label="Annual interest rate (%)" type="number" value={loanAnnualRate} onChange={(event) => setLoanAnnualRate(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 0, max: 100, step: '0.01' } }} />
+                <TextField label="Term (months)" type="number" value={loanTermMonths} onChange={(event) => setLoanTermMonths(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 1, max: 600, step: 1 } }} />
+                <TextField label="First EMI due" type="date" value={loanFirstPaymentDate} onChange={(event) => setLoanFirstPaymentDate(event.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
+                <TextField select label="Deposit proceeds into" value={loanProceedsAccountId} onChange={(event) => setLoanProceedsAccountId(event.target.value)} required size="small">
+                  {accounts.filter((account) => account.accountType === 'ASSET').map((account) => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}
+                </TextField>
+                <Button type="submit" variant="outlined" disabled={saving || !accounts.some((account) => account.accountType === 'ASSET')}>Add loan</Button>
+              </Box>
+              {loans.length > 0 && <Box sx={{ mt: 2, maxWidth: 320 }}>
+                <TextField select label="Pay EMI from" value={loanPaymentAccountId} onChange={(event) => setLoanPaymentAccountId(event.target.value)} size="small" fullWidth>
+                  {accounts.filter((account) => account.accountType === 'ASSET').map((account) => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}
+                </TextField>
+              </Box>}
+              <Stack className="personal-account-list">
+                {loans.map((loan) => (
+                  <Box className="personal-account-row" key={loan.id}>
+                    <Box><strong>{loan.name} · {loan.lender}</strong>
+                      <span>{formatMoney.format(loan.outstandingPrincipal)} principal remaining · {loan.annualInterestRate}% APR</span>
+                      <span>{loan.closed ? 'Paid off' : `EMI ${formatMoney.format(loan.monthlyPayment)} · due ${loan.nextPaymentDate} · ${loan.paymentsMade} paid`}</span>
+                      {loan.interestPaid > 0 && <span>{formatMoney.format(loan.interestPaid)} interest paid to date</span>}
+                    </Box>
+                    {!loan.closed && <Button size="small" disabled={saving || !loanPaymentAccountId || !loan.nextPaymentDate || loan.nextPaymentDate > localDate()} onClick={() => recordLoanPayment(loan)}>Record due EMI</Button>}
+                  </Box>
+                ))}
+                {!loans.length && <Typography color="text.secondary">Track a personal loan and record its EMIs when due.</Typography>}
+              </Stack>
+            </Paper>
+          </>
+        )}
+
+        {activeTab === 2 && (
+          <>
+            <Paper className="personal-finance-panel" elevation={0}>
+              <Typography variant="subtitle1">Record income or expense</Typography>
+              <Box component="form" className="personal-form" onSubmit={createTransaction}>
+                <TextField select label="Account" value={accountId} onChange={(event) => setAccountId(event.target.value)} required size="small">
+                  {accounts.map((account) => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}
+                </TextField>
+                <TextField select label="Type" value={direction} onChange={(event) => setDirection(event.target.value as 'INCOME' | 'EXPENSE')} size="small">
+                  <MenuItem value="EXPENSE">Expense</MenuItem><MenuItem value="INCOME">Income</MenuItem>
+                </TextField>
+                <TextField label="Date" type="date" value={date} onChange={(event) => setDate(event.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
+                <TextField label="Amount" type="number" value={amount} onChange={(event) => setAmount(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
+                <TextField label="Category" value={category} onChange={(event) => setCategory(event.target.value)} required size="small" />
+                <TextField label="Description" value={description} onChange={(event) => setDescription(event.target.value)} required size="small" />
+                <Button type="submit" variant="contained" disabled={saving || !accounts.length}>Record transaction</Button>
+              </Box>
+            </Paper>
+            <Paper className="personal-finance-panel" elevation={0}>
+              <Typography variant="subtitle1">Transactions</Typography>
+              <DateRangeFilter
+                label="Personal transactions"
+                from={transactionFrom}
+                to={transactionTo}
+                onFromChange={setTransactionFrom}
+                onToChange={setTransactionTo}
+                total={transactions.length}
+                visible={filteredTransactions.length}
+              />
+              <TableContainer><Table size="small" aria-label="Personal transactions">
+                <TableHead><TableRow><TableCell>Date</TableCell><TableCell>Description</TableCell><TableCell>Category</TableCell><TableCell>Account</TableCell><TableCell>Type</TableCell><TableCell align="right">Amount</TableCell></TableRow></TableHead>
+                <TableBody>{filteredTransactions.slice(transactionPage * rowsPerPage, (transactionPage + 1) * rowsPerPage).map((transaction) => (
+                  <TableRow key={transaction.id}>
+                    <TableCell>{transaction.transactionDate}</TableCell><TableCell>{transaction.description}</TableCell>
+                    <TableCell>{transaction.category}</TableCell><TableCell>{transaction.accountName}</TableCell>
+                    <TableCell>{transaction.direction.toLowerCase()}</TableCell>
+                    <TableCell align="right">{formatMoney.format(transaction.amount)}</TableCell>
+                  </TableRow>
+                ))}
+                {!filteredTransactions.length && <TableRow><TableCell colSpan={6}>{transactions.length ? 'No transactions match this date range.' : 'No transactions yet.'}</TableCell></TableRow>}</TableBody>
+              </Table></TableContainer>
+              <ListPagination count={filteredTransactions.length} page={transactionPage} onPageChange={setTransactionPage} />
+            </Paper>
+            <Paper className="personal-finance-panel" elevation={0}>
+              <Typography variant="subtitle1">Transaction import and export</Typography>
+              <Typography color="text.secondary" variant="body2">CSV imports require account_id, transaction_date, direction, amount, category, and description columns. Importing the same file again will not create duplicates.</Typography>
+              <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                <Button component="a" href="/v1/personal/transactions/export" variant="outlined">Export transactions CSV</Button>
+                <Button component="label" variant="contained" disabled={saving}>Import transactions CSV
+                  <input hidden type="file" accept=".csv,text/csv" onChange={(event) => void importTransactionsCsv(event)} />
+                </Button>
+              </Stack>
+            </Paper>
+          </>
+        )}
+
+        {activeTab === 3 && (
+          <Box className="personal-finance-grid">
+            <Paper className="personal-finance-panel" elevation={0}>
+              <Typography variant="subtitle1">Monthly budgets</Typography>
+              <Box component="form" className="personal-form personal-budget-form" onSubmit={createBudget}>
+                <TextField label="Month" type="date" value={budgetMonth} onChange={(event) => setBudgetMonth(event.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
+                <TextField label="Category" value={budgetCategory} onChange={(event) => setBudgetCategory(event.target.value)} required size="small" />
+                <TextField label="Limit" type="number" value={budgetLimit} onChange={(event) => setBudgetLimit(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
+                <Button type="submit" variant="outlined" disabled={saving}>Add budget</Button>
+              </Box>
+              <DateRangeFilter
+                label="Monthly budgets"
+                from={budgetFrom}
+                to={budgetTo}
+                onFromChange={setBudgetFrom}
+                onToChange={setBudgetTo}
+                total={budgets.length}
+                visible={filteredBudgets.length}
+              />
+              <TableContainer><Table size="small" aria-label="Monthly budgets">
+                <TableHead><TableRow><TableCell>Month</TableCell><TableCell>Category</TableCell><TableCell align="right">Limit</TableCell><TableCell align="right">Spent</TableCell><TableCell align="right">Remaining</TableCell></TableRow></TableHead>
+                <TableBody>{filteredBudgets.slice(budgetPage * rowsPerPage, (budgetPage + 1) * rowsPerPage).map((budget) => (
+                  <TableRow key={budget.id}>
+                    <TableCell>{budget.monthStart.slice(0, 7)}</TableCell><TableCell>{budget.category}</TableCell>
+                    <TableCell align="right">{formatMoney.format(budget.limitAmount)}</TableCell>
+                    <TableCell align="right">{formatMoney.format(budget.spent)}</TableCell>
+                    <TableCell align="right">{formatMoney.format(budget.remaining)}</TableCell>
+                  </TableRow>
+                ))}
+                  {!filteredBudgets.length && <TableRow><TableCell colSpan={5}>{budgets.length ? 'No budgets match this date range.' : 'No monthly budgets yet.'}</TableCell></TableRow>}
+                </TableBody>
+              </Table></TableContainer>
+              <ListPagination count={filteredBudgets.length} page={budgetPage} onPageChange={setBudgetPage} />
+            </Paper>
+            <Paper className="personal-finance-panel" elevation={0}>
+              <Typography variant="subtitle1">Savings goals</Typography>
+              <Box component="form" className="personal-form" onSubmit={createGoal}>
+                <TextField label="Goal" value={goalName} onChange={(event) => setGoalName(event.target.value)} required size="small" />
+                <TextField label="Target" type="number" value={goalTarget} onChange={(event) => setGoalTarget(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
+                <TextField label="Target date" type="date" value={goalDueDate} onChange={(event) => setGoalDueDate(event.target.value)} size="small" slotProps={{ inputLabel: { shrink: true } }} />
+                <Button type="submit" variant="outlined" disabled={saving}>Create goal</Button>
+              </Box>
+              <Stack className="personal-account-list">
+                {goals.map((goal) => (
+                  <Box className="personal-goal-row" key={goal.id}>
+                    <Box><strong>{goal.name}</strong><span>{formatMoney.format(goal.savedAmount)} of {formatMoney.format(goal.targetAmount)}{goal.dueDate ? ` · ${goal.dueDate}` : ''}</span></Box>
+                    <Button size="small" onClick={() => void addGoalSavings(goal)}>Add savings</Button>
+                  </Box>
+                ))}
+              </Stack>
+            </Paper>
+          </Box>
+        )}
+
+        {activeTab === 4 && (
+          <Box className="personal-finance-grid">
+            <Paper className="personal-finance-panel" elevation={0}>
+              <Typography variant="subtitle1">Recurring transactions</Typography>
+              <Box component="form" className="personal-form" onSubmit={createRecurringTransaction}>
+                <TextField select label="Account" value={accountId} onChange={(event) => setAccountId(event.target.value)} required size="small">
+                  {accounts.map((account) => <MenuItem key={account.id} value={account.id}>{account.name}</MenuItem>)}
+                </TextField>
+                <TextField select label="Type" value={recurringDirection} onChange={(event) => setRecurringDirection(event.target.value as 'INCOME' | 'EXPENSE')} size="small">
+                  <MenuItem value="EXPENSE">Expense</MenuItem><MenuItem value="INCOME">Income</MenuItem>
+                </TextField>
+                <TextField label="First due date" type="date" value={recurringDate} onChange={(event) => setRecurringDate(event.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
+                <TextField label="Amount" type="number" value={recurringAmount} onChange={(event) => setRecurringAmount(event.target.value)} required size="small" slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }} />
+                <TextField label="Category" value={recurringCategory} onChange={(event) => setRecurringCategory(event.target.value)} required size="small" />
+                <TextField label="Description" value={recurringDescription} onChange={(event) => setRecurringDescription(event.target.value)} required size="small" />
+                <TextField label="Repeat every (months)" type="number" value={recurringInterval} onChange={(event) => setRecurringInterval(event.target.value)} required size="small" slotProps={{ htmlInput: { min: 1, max: 120, step: 1 } }} />
+                <Button type="submit" variant="outlined" disabled={saving || !accounts.length}>Schedule transaction</Button>
+              </Box>
+              <Stack className="personal-account-list">
+                {recurringTransactions.map((row) => (
+                  <Box className="personal-account-row" key={row.id}>
+                    <Box><strong>{row.description}</strong><span>{row.nextRunDate} · every {row.intervalMonths} month(s) · {row.accountName}</span></Box>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                      <strong>{formatMoney.format(row.amount)}</strong>
+                      <Button size="small" disabled={saving || !row.active || row.nextRunDate > localDate()} onClick={() => {
+                        void submit(() => request(`/v1/personal/recurring-transactions/${row.id}/record`, { method: 'POST' }), 'Due transaction recorded.');
+                      }}>Record due</Button>
+                    </Stack>
+                  </Box>
+                ))}
+                {!recurringTransactions.length && <Typography color="text.secondary">Set up recurring income or expenses to track due dates.</Typography>}
+              </Stack>
+            </Paper>
+            <Paper className="personal-finance-panel" elevation={0}>
+              <Typography variant="subtitle1">Reminders</Typography>
+              <Box component="form" className="personal-form" onSubmit={createReminder}>
+                <TextField label="Reminder" value={reminderTitle} onChange={(event) => setReminderTitle(event.target.value)} required size="small" />
+                <TextField label="Due date" type="date" value={reminderDate} onChange={(event) => setReminderDate(event.target.value)} required size="small" slotProps={{ inputLabel: { shrink: true } }} />
+                <Button type="submit" variant="outlined" disabled={saving}>Add reminder</Button>
+              </Box>
+              <Stack className="personal-account-list">
+                {reminders.map((reminder) => (
+                  <Box className="personal-account-row" key={reminder.id}>
+                    <Box><strong>{reminder.title}</strong><span>{reminder.dueDate}{reminder.dueDate < localDate() && !reminder.completed ? ' · overdue' : ''}</span></Box>
+                    {!reminder.completed && <Button size="small" disabled={saving} onClick={() => {
+                      void submit(() => request(`/v1/personal/reminders/${reminder.id}/complete`, { method: 'PUT' }), 'Reminder completed.');
+                    }}>Complete</Button>}
+                    {reminder.completed && <Typography color="text.secondary" variant="body2">Done</Typography>}
+                  </Box>
+                ))}
+                {!reminders.length && <Typography color="text.secondary">Add reminders for upcoming personal finance tasks.</Typography>}
+              </Stack>
+            </Paper>
+          </Box>
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+function ListPagination({ count, page, onPageChange }: {
+  count: number;
+  page: number;
+  onPageChange: (page: number) => void;
+}) {
+  if (count <= 6) return null;
+  return (
+    <TablePagination
+      component="div"
+      count={count}
+      page={page}
+      onPageChange={(_, nextPage) => onPageChange(nextPage)}
+      rowsPerPage={6}
+      rowsPerPageOptions={[6]}
+      labelRowsPerPage="Rows per page:"
+      getItemAriaLabel={(type) => `Go to ${type} page`}
+    />
+  );
+}
+
+function Metric({ title, value, icon }: { title: string; value: string; icon: React.ReactNode }) {
+  return (
+    <Paper className="metric-card" elevation={0}>
+      <Box className="metric-heading"><Typography variant="body2" color="text.secondary">{title}</Typography><Box className="metric-icon">{icon}</Box></Box>
+      <Typography className="metric-value">{value}</Typography>
+    </Paper>
+  );
+}

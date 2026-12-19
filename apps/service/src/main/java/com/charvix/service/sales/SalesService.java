@@ -2,6 +2,7 @@ package com.charvix.service.sales;
 
 import com.charvix.service.auth.AuthService;
 import com.charvix.service.auth.AuthUser;
+import com.charvix.service.inventory.InventoryService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.dao.DuplicateKeyException;
@@ -21,11 +22,15 @@ public class SalesService {
     private final JdbcTemplate jdbc;
     private final AuthService authService;
     private final ObjectMapper objectMapper;
+    private final InventoryService inventoryService;
 
-    public SalesService(JdbcTemplate jdbc, AuthService authService, ObjectMapper objectMapper) {
+    public SalesService(
+            JdbcTemplate jdbc, AuthService authService, ObjectMapper objectMapper, InventoryService inventoryService
+    ) {
         this.jdbc = jdbc;
         this.authService = authService;
         this.objectMapper = objectMapper;
+        this.inventoryService = inventoryService;
     }
 
     @Transactional(readOnly = true)
@@ -70,8 +75,8 @@ public class SalesService {
         requireMembership(sessionToken, companyId);
         return jdbc.query("""
                 SELECT i.id, i.customer_id, c.name AS customer_name, i.invoice_number,
-                       i.issue_date, i.due_date, i.subtotal, i.status,
-                       i.subtotal
+                       i.issue_date, i.due_date, i.total AS subtotal, i.status,
+                       i.total
                          - COALESCE((SELECT SUM(r.amount) FROM charvix_one.sales_receipts r
                                      WHERE r.invoice_id = i.id AND r.company_id = i.company_id), 0)
                          + COALESCE((SELECT SUM(rf.amount) FROM charvix_one.sales_refunds rf
@@ -124,22 +129,10 @@ public class SalesService {
             throw new SalesConflictException("An invoice must contain at least one line.");
         }
 
-        BigDecimal subtotal = BigDecimal.ZERO;
-        List<PreparedInvoiceLine> lines = request.lines().stream()
-                .map(line -> {
-                    validateRevenueAccount(companyId, line.revenueAccountId());
-                    BigDecimal lineTotal = line.quantity().multiply(line.unitPrice()).setScale(2, RoundingMode.HALF_UP);
-                    if (lineTotal.signum() <= 0) {
-                        throw new SalesConflictException("Each invoice line must have a positive total.");
-                    }
-                    return new PreparedInvoiceLine(
-                            line.revenueAccountId(), line.description().trim(),
-                            line.quantity(), line.unitPrice(), lineTotal
-                    );
-                })
-                .toList();
-        for (PreparedInvoiceLine line : lines) subtotal = subtotal.add(line.lineTotal());
-        subtotal = subtotal.setScale(2, RoundingMode.HALF_UP);
+        List<PreparedInvoiceLine> lines = prepareLines(companyId, request.lines());
+        BigDecimal subtotal = lineSubtotal(lines);
+        BigDecimal taxTotal = lineTaxTotal(lines);
+        BigDecimal total = subtotal.add(taxTotal);
 
         String receivableAccountId = accountByCode(companyId, "1100", "Accounts receivable");
         long sequence = jdbc.queryForObject("SELECT nextval('charvix_one.sales_invoice_number_seq')", Long.class);
@@ -149,21 +142,39 @@ public class SalesService {
         String journalDescription = "Invoice " + invoiceNumber;
 
         insertJournal(companyId, user.getId(), year.id(), journalId, invoiceNumber, request.issueDate(), journalDescription);
-        insertJournalLine(companyId, journalId, receivableAccountId, journalDescription, subtotal, BigDecimal.ZERO);
+        insertJournalLine(companyId, journalId, receivableAccountId, journalDescription, total, BigDecimal.ZERO);
         for (PreparedInvoiceLine line : lines) {
             insertJournalLine(companyId, journalId, line.revenueAccountId(), line.description(),
                     BigDecimal.ZERO, line.lineTotal());
+        }
+        addTaxJournalLines(companyId, journalId, lines, false);
+        for (PreparedInvoiceLine line : lines) {
+            if (line.inventoryItem() == null) continue;
+            try {
+                InventoryService.SaleCost cost = inventoryService.issueForSale(
+                        companyId, line.inventoryItem(), line.warehouseId(), line.quantity(), request.issueDate(),
+                        invoiceId, line.id(), journalId, user.getId()
+                );
+                if (cost.cost().signum() > 0) {
+                    insertJournalLine(companyId, journalId, cost.cogsAccountId(), line.description(),
+                            cost.cost(), BigDecimal.ZERO);
+                    insertJournalLine(companyId, journalId, cost.inventoryAccountId(), line.description(),
+                            BigDecimal.ZERO, cost.cost());
+                }
+            } catch (InventoryService.InventoryConflictException conflict) {
+                throw new SalesConflictException(conflict.getMessage());
+            }
         }
 
         try {
             jdbc.update("""
                     INSERT INTO charvix_one.sales_invoices
                         (id, company_id, customer_id, invoice_number, issue_date, due_date, notes,
-                         subtotal, status, journal_entry_id, created_by, recurring_invoice_id)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'OPEN', ?, ?, ?)
+                         subtotal, tax_total, total, status, journal_entry_id, created_by, recurring_invoice_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'OPEN', ?, ?, ?)
                     """,
                     invoiceId, companyId, request.customerId(), invoiceNumber, request.issueDate(),
-                    request.dueDate(), blankToNull(request.notes()), subtotal, journalId, user.getId(),
+                    request.dueDate(), blankToNull(request.notes()), subtotal, taxTotal, total, journalId, user.getId(),
                     request.recurringInvoiceId()
             );
         } catch (DuplicateKeyException duplicate) {
@@ -173,18 +184,23 @@ public class SalesService {
         for (PreparedInvoiceLine line : lines) {
             jdbc.update("""
                     INSERT INTO charvix_one.sales_invoice_lines
-                        (id, company_id, invoice_id, revenue_account_id, description, quantity, unit_price, line_total)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        (id, company_id, invoice_id, revenue_account_id, description, quantity, unit_price,
+                         line_total, tax_code_id, tax_account_id, tax_rate, tax_amount,
+                         inventory_item_id, warehouse_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
-                    UUID.randomUUID().toString(), companyId, invoiceId, line.revenueAccountId(),
-                    line.description(), line.quantity(), line.unitPrice(), line.lineTotal()
+                    line.id(), companyId, invoiceId, line.revenueAccountId(),
+                    line.description(), line.quantity(), line.unitPrice(), line.lineTotal(),
+                    line.taxCodeId(), line.taxAccountId(), line.taxRate(), line.taxAmount(),
+                    line.inventoryItem() == null ? null : line.inventoryItem().id(), line.warehouseId()
             );
         }
         writeAudit(companyId, user.getId(), "sales.invoice.created", Map.of(
-                "invoiceId", invoiceId, "invoiceNumber", invoiceNumber, "subtotal", subtotal
+                "invoiceId", invoiceId, "invoiceNumber", invoiceNumber,
+                "subtotal", subtotal, "taxTotal", taxTotal, "total", total
         ));
         return invoiceSummary(invoiceId, request.customerId(), customerName(companyId, request.customerId()),
-                invoiceNumber, request.issueDate(), request.dueDate(), subtotal, "OPEN", subtotal);
+                invoiceNumber, request.issueDate(), request.dueDate(), total, "OPEN", total);
     }
 
     @Transactional
@@ -201,7 +217,7 @@ public class SalesService {
             throw new SalesConflictException("Receipt date must fall within the active financial year.");
         }
         InvoiceForReceipt invoice = jdbc.query("""
-                SELECT id, invoice_number, subtotal, status
+                SELECT id, invoice_number, total AS subtotal, tax_total, status
                 FROM charvix_one.sales_invoices
                 WHERE id = ? AND company_id = ?
                 FOR UPDATE
@@ -209,7 +225,8 @@ public class SalesService {
                 result -> result.next()
                         ? new InvoiceForReceipt(
                                 result.getString("id"), null, result.getString("invoice_number"),
-                                null, null, result.getBigDecimal("subtotal"), result.getString("status")
+                                null, null, result.getBigDecimal("subtotal"), result.getBigDecimal("tax_total"),
+                                result.getString("status")
                         )
                         : null,
                 invoiceId, companyId
@@ -261,14 +278,14 @@ public class SalesService {
         requireMembership(sessionToken, companyId);
         return jdbc.query("""
                 SELECT i.id, i.invoice_number, c.name AS customer_name, i.issue_date, i.due_date,
-                       i.subtotal,
+                       i.total AS subtotal,
                        COALESCE((SELECT SUM(r.amount) FROM charvix_one.sales_receipts r
                                  WHERE r.invoice_id = i.id AND r.company_id = i.company_id), 0)
                        - COALESCE((SELECT SUM(rf.amount) FROM charvix_one.sales_refunds rf
                                    JOIN charvix_one.sales_receipts sr ON sr.id = rf.receipt_id
                                      AND sr.company_id = rf.company_id
                                    WHERE sr.invoice_id = i.id AND sr.company_id = i.company_id), 0) AS amount_paid,
-                       i.subtotal
+                       i.total
                          - COALESCE((SELECT SUM(r.amount) FROM charvix_one.sales_receipts r
                                      WHERE r.invoice_id = i.id AND r.company_id = i.company_id), 0)
                          + COALESCE((SELECT SUM(rf.amount) FROM charvix_one.sales_refunds rf
@@ -331,8 +348,7 @@ public class SalesService {
             throw new SalesConflictException("Quote expiry must be on or after its issue date.");
         }
         List<PreparedInvoiceLine> lines = prepareLines(companyId, request.lines());
-        BigDecimal total = lines.stream().map(PreparedInvoiceLine::lineTotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal total = lineSubtotal(lines).add(lineTaxTotal(lines));
         long sequence = jdbc.queryForObject("SELECT nextval('charvix_one.sales_quote_number_seq')", Long.class);
         String quoteNumber = "QUO-" + String.format("%06d", sequence);
         String quoteId = UUID.randomUUID().toString();
@@ -347,11 +363,13 @@ public class SalesService {
         for (PreparedInvoiceLine line : lines) {
             jdbc.update("""
                     INSERT INTO charvix_one.sales_quote_lines
-                        (id, company_id, quote_id, revenue_account_id, description, quantity, unit_price, line_total)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        (id, company_id, quote_id, revenue_account_id, description, quantity, unit_price,
+                         line_total, tax_code_id, tax_account_id, tax_rate, tax_amount)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     UUID.randomUUID().toString(), companyId, quoteId, line.revenueAccountId(),
-                    line.description(), line.quantity(), line.unitPrice(), line.lineTotal()
+                    line.description(), line.quantity(), line.unitPrice(), line.lineTotal(),
+                    line.taxCodeId(), line.taxAccountId(), line.taxRate(), line.taxAmount()
             );
         }
         writeAudit(companyId, user.getId(), "sales.quote.created", Map.of(
@@ -432,14 +450,17 @@ public class SalesService {
             throw new SalesConflictException("This quote has expired.");
         }
         List<CreateInvoiceLine> lines = jdbc.query("""
-                SELECT revenue_account_id, description, quantity, unit_price
+                SELECT revenue_account_id, description, quantity, unit_price,
+                       tax_code_id, tax_rate, tax_account_id
                 FROM charvix_one.sales_quote_lines
                 WHERE quote_id = ? AND company_id = ?
                 ORDER BY id
                 """,
                 (result, row) -> new CreateInvoiceLine(
                         result.getString("revenue_account_id"), result.getString("description"),
-                        result.getBigDecimal("quantity"), result.getBigDecimal("unit_price")
+                        result.getBigDecimal("quantity"), result.getBigDecimal("unit_price"),
+                        result.getString("tax_code_id"), result.getBigDecimal("tax_rate"),
+                        result.getString("tax_account_id")
                 ),
                 quoteId, companyId
         );
@@ -503,11 +524,11 @@ public class SalesService {
         for (PreparedInvoiceLine line : lines) {
             jdbc.update("""
                     INSERT INTO charvix_one.recurring_invoice_lines
-                        (id, company_id, recurring_invoice_id, revenue_account_id, description, quantity, unit_price)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                        (id, company_id, recurring_invoice_id, revenue_account_id, description, quantity, unit_price, tax_code_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     UUID.randomUUID().toString(), companyId, recurringId, line.revenueAccountId(),
-                    line.description(), line.quantity(), line.unitPrice()
+                    line.description(), line.quantity(), line.unitPrice(), line.taxCodeId()
             );
         }
         writeAudit(companyId, user.getId(), "sales.recurring-invoice.created", Map.of(
@@ -539,14 +560,15 @@ public class SalesService {
         );
         if (recurring == null) throw new SalesNotFoundException("Active recurring invoice not found.");
         List<CreateInvoiceLine> lines = jdbc.query("""
-                SELECT revenue_account_id, description, quantity, unit_price
+                SELECT revenue_account_id, description, quantity, unit_price, tax_code_id
                 FROM charvix_one.recurring_invoice_lines
                 WHERE recurring_invoice_id = ? AND company_id = ?
                 ORDER BY id
                 """,
                 (result, row) -> new CreateInvoiceLine(
                         result.getString("revenue_account_id"), result.getString("description"),
-                        result.getBigDecimal("quantity"), result.getBigDecimal("unit_price")
+                        result.getBigDecimal("quantity"), result.getBigDecimal("unit_price"),
+                        result.getString("tax_code_id"), null, null
                 ),
                 recurringId, companyId
         );
@@ -604,25 +626,50 @@ public class SalesService {
             throw new SalesConflictException("Credit note amount must be greater than zero and no more than the open balance.");
         }
         validateRevenueAccount(companyId, request.revenueAccountId());
+        BigDecimal taxCredit = invoice.subtotal().signum() == 0 ? BigDecimal.ZERO
+                : amount.multiply(invoice.taxTotal()).divide(invoice.subtotal(), 2, RoundingMode.HALF_UP);
+        BigDecimal revenueCredit = amount.subtract(taxCredit);
         String receivableId = accountByCode(companyId, "1100", "Accounts receivable");
         long sequence = jdbc.queryForObject("SELECT nextval('charvix_one.sales_credit_note_number_seq')", Long.class);
         String number = "CN-" + String.format("%06d", sequence);
         String journalId = UUID.randomUUID().toString();
+        String id = UUID.randomUUID().toString();
         String description = "Credit note " + number + " for " + invoice.invoiceNumber();
         insertJournal(companyId, user.getId(), year.id(), journalId, number, request.issuedOn(), description);
-        insertJournalLine(companyId, journalId, request.revenueAccountId(), request.reason(), amount, BigDecimal.ZERO);
+        if (revenueCredit.signum() > 0) {
+            insertJournalLine(companyId, journalId, request.revenueAccountId(), request.reason(),
+                    revenueCredit, BigDecimal.ZERO);
+        }
+        addCreditNoteTaxLines(companyId, journalId, invoiceId, taxCredit);
         insertJournalLine(companyId, journalId, receivableId, description, BigDecimal.ZERO, amount);
-        String id = UUID.randomUUID().toString();
         jdbc.update("""
                 INSERT INTO charvix_one.sales_credit_notes
-                    (id, company_id, invoice_id, credit_note_number, issued_on, reason, amount, journal_entry_id, created_by)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (id, company_id, invoice_id, credit_note_number, issued_on, reason, amount, tax_total,
+                     journal_entry_id, created_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 id, companyId, invoiceId, number, request.issuedOn(), request.reason().trim(),
-                amount, journalId, user.getId()
+                amount, taxCredit, journalId, user.getId()
         );
+        List<InventoryService.ReturnValuation> returnedStock;
+        try {
+            returnedStock = inventoryService.receiveCustomerReturn(
+                    companyId, invoiceId, id, journalId, request.inventoryReturnLines(), user.getId(),
+                    request.issuedOn()
+            );
+        } catch (InventoryService.InventoryConflictException conflict) {
+            throw new SalesConflictException(conflict.getMessage());
+        }
+        for (InventoryService.ReturnValuation returned : returnedStock) {
+            if (returned.totalCost().signum() == 0) continue;
+            insertJournalLine(companyId, journalId, returned.inventoryAccountId(), description,
+                    returned.totalCost(), BigDecimal.ZERO);
+            insertJournalLine(companyId, journalId, returned.cogsAccountId(), description,
+                    BigDecimal.ZERO, returned.totalCost());
+        }
         writeAudit(companyId, user.getId(), "sales.credit-note.created", Map.of(
-                "creditNoteId", id, "creditNoteNumber", number, "invoiceId", invoiceId, "amount", amount
+                "creditNoteId", id, "creditNoteNumber", number, "invoiceId", invoiceId, "amount", amount,
+                "inventoryReturnLines", returnedStock.size()
         ));
         return new CreditNoteSummary(id, invoiceId, number, request.issuedOn(), request.reason().trim(),
                 amount, balance.subtract(amount).max(BigDecimal.ZERO));
@@ -864,19 +911,95 @@ public class SalesService {
             throw new SalesConflictException("A sales document must contain at least one line.");
         }
         return lines.stream().map(line -> {
-            validateRevenueAccount(companyId, line.revenueAccountId());
+            InventoryService.InventoryItem inventoryItem = null;
+            String revenueAccountId = line.revenueAccountId();
+            if (line.inventoryItemId() != null && !line.inventoryItemId().isBlank()) {
+                try {
+                    inventoryItem = inventoryService.postingItem(companyId, line.inventoryItemId());
+                    inventoryService.validateWarehouse(companyId, line.warehouseId());
+                } catch (InventoryService.InventoryConflictException conflict) {
+                    throw new SalesConflictException(conflict.getMessage());
+                }
+                revenueAccountId = inventoryItem.revenueAccountId();
+            } else if (line.warehouseId() != null && !line.warehouseId().isBlank()) {
+                throw new SalesConflictException("Choose an inventory item for the selected warehouse.");
+            }
+            validateRevenueAccount(companyId, revenueAccountId);
             BigDecimal lineTotal = line.quantity().multiply(line.unitPrice()).setScale(2, RoundingMode.HALF_UP);
             if (lineTotal.signum() <= 0) {
                 throw new SalesConflictException("Each sales line must have a positive total.");
             }
-            return new PreparedInvoiceLine(line.revenueAccountId(), line.description().trim(),
-                    line.quantity(), line.unitPrice(), lineTotal);
+            SalesTaxCode taxCode = line.taxCodeId() == null ? null
+                    : line.taxRateOverride() == null
+                    ? salesTaxCode(companyId, line.taxCodeId())
+                    : salesTaxCodeSnapshot(companyId, line.taxCodeId(), line.taxAccountIdOverride());
+            BigDecimal rate = line.taxCodeId() == null ? BigDecimal.ZERO
+                    : line.taxRateOverride() == null ? taxCode.rate() : line.taxRateOverride();
+            BigDecimal taxAmount = lineTotal.multiply(rate).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+            return new PreparedInvoiceLine(UUID.randomUUID().toString(), revenueAccountId, line.description().trim(),
+                    line.quantity(), line.unitPrice(), lineTotal, line.taxCodeId(), rate, taxAmount,
+                    line.taxAccountIdOverride() == null ? taxCode == null ? null : taxCode.accountId()
+                            : line.taxAccountIdOverride(), inventoryItem, line.warehouseId());
         }).toList();
+    }
+
+    private SalesTaxCode salesTaxCode(String companyId, String taxCodeId) {
+        SalesTaxCode taxCode = jdbc.query("""
+                SELECT id, rate, account_id
+                FROM charvix_one.company_tax_codes
+                WHERE id = ? AND company_id = ? AND scope = 'SALES' AND is_active = TRUE
+                """,
+                result -> result.next()
+                        ? new SalesTaxCode(result.getString("id"), result.getBigDecimal("rate"),
+                                result.getString("account_id"))
+                        : null,
+                taxCodeId, companyId
+        );
+        if (taxCode == null) throw new SalesConflictException("Choose an active sales tax code for each taxable line.");
+        return taxCode;
+    }
+
+    private SalesTaxCode salesTaxCodeSnapshot(String companyId, String taxCodeId, String accountId) {
+        Integer validCode = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM charvix_one.company_tax_codes
+                WHERE id = ? AND company_id = ? AND scope = 'SALES'
+                """, Integer.class, taxCodeId, companyId);
+        if (validCode == null || validCode == 0 || accountId == null) {
+            throw new SalesConflictException("The quote tax code is no longer available for conversion.");
+        }
+        return new SalesTaxCode(taxCodeId, BigDecimal.ZERO, accountId);
+    }
+
+    private BigDecimal lineSubtotal(List<PreparedInvoiceLine> lines) {
+        return lines.stream().map(PreparedInvoiceLine::lineTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal lineTaxTotal(List<PreparedInvoiceLine> lines) {
+        return lines.stream().map(PreparedInvoiceLine::taxAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private void addTaxJournalLines(
+            String companyId, String journalId, List<PreparedInvoiceLine> lines, boolean debit
+    ) {
+        Map<String, BigDecimal> amountsByAccount = new java.util.LinkedHashMap<>();
+        for (PreparedInvoiceLine line : lines) {
+            if (line.taxAmount().signum() > 0) {
+                amountsByAccount.merge(line.taxAccountId(), line.taxAmount(), BigDecimal::add);
+            }
+        }
+        for (Map.Entry<String, BigDecimal> entry : amountsByAccount.entrySet()) {
+            insertJournalLine(companyId, journalId, entry.getKey(), "Tax",
+                    debit ? entry.getValue() : BigDecimal.ZERO,
+                    debit ? BigDecimal.ZERO : entry.getValue());
+        }
     }
 
     private InvoiceForReceipt invoiceForUpdate(String companyId, String invoiceId) {
         InvoiceForReceipt invoice = jdbc.query("""
-                SELECT id, customer_id, invoice_number, issue_date, due_date, subtotal, status
+                SELECT id, customer_id, invoice_number, issue_date, due_date,
+                       total AS subtotal, tax_total, status
                 FROM charvix_one.sales_invoices
                 WHERE id = ? AND company_id = ?
                 FOR UPDATE
@@ -886,6 +1009,7 @@ public class SalesService {
                                 result.getString("id"), result.getString("customer_id"),
                                 result.getString("invoice_number"), result.getObject("issue_date", LocalDate.class),
                                 result.getObject("due_date", LocalDate.class), result.getBigDecimal("subtotal"),
+                                result.getBigDecimal("tax_total"),
                                 result.getString("status"))
                         : null,
                 invoiceId, companyId
@@ -912,6 +1036,40 @@ public class SalesService {
                 invoiceId, companyId, invoiceId, companyId
         );
         return balance == null ? BigDecimal.ZERO : balance;
+    }
+
+    private void addCreditNoteTaxLines(
+            String companyId, String journalId, String invoiceId, BigDecimal taxCredit
+    ) {
+        if (taxCredit.signum() == 0) return;
+        List<TaxAccountAmount> originalTax = jdbc.query("""
+                SELECT tax_account_id, SUM(tax_amount) AS tax_amount
+                FROM charvix_one.sales_invoice_lines
+                WHERE company_id = ? AND invoice_id = ? AND tax_account_id IS NOT NULL AND tax_amount > 0
+                GROUP BY tax_account_id
+                ORDER BY tax_account_id
+                """,
+                (result, row) -> new TaxAccountAmount(
+                        result.getString("tax_account_id"), result.getBigDecimal("tax_amount")),
+                companyId, invoiceId
+        );
+        if (originalTax.isEmpty()) {
+            throw new SalesConflictException("This taxed invoice is missing its original tax account details.");
+        }
+        BigDecimal originalTaxTotal = originalTax.stream().map(TaxAccountAmount::amount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal applied = BigDecimal.ZERO;
+        for (int index = 0; index < originalTax.size(); index++) {
+            TaxAccountAmount tax = originalTax.get(index);
+            BigDecimal amount = index == originalTax.size() - 1
+                    ? taxCredit.subtract(applied)
+                    : tax.amount().multiply(taxCredit).divide(originalTaxTotal, 2, RoundingMode.HALF_UP);
+            if (amount.signum() > 0) {
+                insertJournalLine(companyId, journalId, tax.accountId(), "Tax on credit note",
+                        amount, BigDecimal.ZERO);
+            }
+            applied = applied.add(amount);
+        }
     }
 
     private String invoiceStatus(BigDecimal total, BigDecimal balanceDue) {
@@ -1018,12 +1176,16 @@ public class SalesService {
     }
 
     private record PreparedInvoiceLine(
-            String revenueAccountId, String description, BigDecimal quantity, BigDecimal unitPrice, BigDecimal lineTotal
+            String id, String revenueAccountId, String description, BigDecimal quantity, BigDecimal unitPrice,
+            BigDecimal lineTotal, String taxCodeId, BigDecimal taxRate, BigDecimal taxAmount, String taxAccountId,
+            InventoryService.InventoryItem inventoryItem, String warehouseId
     ) {}
+    private record SalesTaxCode(String id, BigDecimal rate, String accountId) {}
+    private record TaxAccountAmount(String accountId, BigDecimal amount) {}
     private record FinancialYear(String id, LocalDate startsOn, LocalDate endsOn) {}
     private record InvoiceForReceipt(
             String id, String customerId, String invoiceNumber, LocalDate issueDate,
-            LocalDate dueDate, BigDecimal subtotal, String status
+            LocalDate dueDate, BigDecimal subtotal, BigDecimal taxTotal, String status
     ) {}
     private record QuoteForConversion(
             String id, String customerId, String quoteNumber, LocalDate issuedOn, LocalDate expiresOn, String status
@@ -1040,8 +1202,18 @@ public class SalesService {
             List<CreateInvoiceLine> lines, String recurringInvoiceId
     ) {}
     public record CreateInvoiceLine(
-            String revenueAccountId, String description, BigDecimal quantity, BigDecimal unitPrice
-    ) {}
+            String revenueAccountId, String description, BigDecimal quantity, BigDecimal unitPrice,
+            String taxCodeId, BigDecimal taxRateOverride, String taxAccountIdOverride,
+            String inventoryItemId, String warehouseId
+    ) {
+        public CreateInvoiceLine(
+                String revenueAccountId, String description, BigDecimal quantity, BigDecimal unitPrice,
+                String taxCodeId, BigDecimal taxRateOverride, String taxAccountIdOverride
+        ) {
+            this(revenueAccountId, description, quantity, unitPrice, taxCodeId, taxRateOverride,
+                    taxAccountIdOverride, null, null);
+        }
+    }
     public record CreateReceiptRequest(String cashAccountId, LocalDate receivedOn, BigDecimal amount) {}
     public record CreateQuoteRequest(
             String customerId, LocalDate issuedOn, LocalDate expiresOn, String notes, List<CreateInvoiceLine> lines
@@ -1052,8 +1224,15 @@ public class SalesService {
             int dueDays, List<CreateInvoiceLine> lines
     ) {}
     public record CreateCreditNoteRequest(
-            LocalDate issuedOn, String reason, String revenueAccountId, BigDecimal amount
-    ) {}
+            LocalDate issuedOn, String reason, String revenueAccountId, BigDecimal amount,
+            List<InventoryService.ReturnLineRequest> inventoryReturnLines
+    ) {
+        public CreateCreditNoteRequest(
+                LocalDate issuedOn, String reason, String revenueAccountId, BigDecimal amount
+        ) {
+            this(issuedOn, reason, revenueAccountId, amount, List.of());
+        }
+    }
     public record CreateRefundRequest(
             LocalDate refundedOn, String cashAccountId, BigDecimal amount
     ) {}
