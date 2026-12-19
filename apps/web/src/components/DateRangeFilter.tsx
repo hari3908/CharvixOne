@@ -122,8 +122,12 @@ export function DateRangeFilter({
           Clear
         </Button>
       )}
-      <Typography variant="caption" aria-live="polite">
-        {visible} matching records · {total} total
+      <Typography
+        variant="caption"
+        aria-live="polite"
+        aria-label={`${visible} matching records out of ${total}`}
+      >
+        {visible} / {total} records
       </Typography>
       {actions && <Box className="workspace-filter-actions">{actions}</Box>}
     </Box>
