@@ -21,7 +21,7 @@ import {
   Typography,
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
-import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { WorkspaceActions } from './WorkspaceActions';
 
 type Account = {
@@ -384,13 +384,15 @@ function BudgetPlanTable({ plan, formatMoney, actions }: {
 }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const filteredLines = filterRowsByDateRange(plan.lines, (line) => line.periodStart, from, to);
-  const rows = usePaginatedRows(filteredLines, `${from}:${to}`);
+  const [query, setQuery] = useState('');
+  const filteredLines = filterRowsByDateRangeAndQuery(plan.lines, (line) => line.periodStart, from, to, query);
+  const rows = usePaginatedRows(filteredLines, `${from}:${to}:${query}`);
   return (
     <>
       <DateRangeFilter label="Budget performance" from={from} to={to}
         onFromChange={setFrom} onToChange={setTo}
-        total={plan.lines.length} visible={filteredLines.length} actions={actions} />
+        total={plan.lines.length} visible={filteredLines.length}
+        query={query} onQueryChange={setQuery} searchLabel="budget entries" actions={actions} />
       <TableContainer>
         <Table size="small" aria-label={`${plan.name} budget performance`}>
           <TableHead>
@@ -416,7 +418,7 @@ function BudgetPlanTable({ plan, formatMoney, actions }: {
                 </TableCell>
               </TableRow>
             ))}
-            {!filteredLines.length && <TableRow><TableCell colSpan={6}>No budget entries match this date range.</TableCell></TableRow>}
+            {!filteredLines.length && <TableRow><TableCell colSpan={6}>No budget entries match these filters.</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>

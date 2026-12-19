@@ -21,7 +21,7 @@ import {
   Typography,
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
-import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { SearchFilter } from './SearchFilter';
 
 type Account = {
@@ -147,12 +147,15 @@ export function InventoryWorkspace({
   const [notice, setNotice] = useState('');
   const [transferFrom, setTransferFrom] = useState('');
   const [transferTo, setTransferTo] = useState('');
+  const [transferQuery, setTransferQuery] = useState('');
   const [stockQuery, setStockQuery] = useState('');
   const [itemQuery, setItemQuery] = useState('');
   const [adjustmentFrom, setAdjustmentFrom] = useState('');
   const [adjustmentTo, setAdjustmentTo] = useState('');
+  const [adjustmentQuery, setAdjustmentQuery] = useState('');
   const [movementFrom, setMovementFrom] = useState('');
   const [movementTo, setMovementTo] = useState('');
+  const [movementQuery, setMovementQuery] = useState('');
   const [itemDialogOpen, setItemDialogOpen] = useState(false);
   const [warehouseDialogOpen, setWarehouseDialogOpen] = useState(false);
   const [transferDialogOpen, setTransferDialogOpen] = useState(false);
@@ -337,23 +340,23 @@ export function InventoryWorkspace({
   const adjustmentIsGain = Number(adjustmentForm.countedQuantity) > systemQuantity;
   const adjustmentOffsetAccounts = adjustmentIsGain ? revenueAccounts : expenseAccounts;
   const filteredStock = stock.filter((row) =>
-    `${row.sku} ${row.itemName} ${row.warehouseCode} ${row.warehouseName}`
+    `${row.sku} ${row.itemName} ${row.warehouseCode} ${row.warehouseName} ${row.quantityOnHand} ${row.averageUnitCost} ${row.inventoryValue}`
       .toLowerCase()
       .includes(stockQuery.trim().toLowerCase()),
   );
   const filteredItems = items.filter((item) =>
-    `${item.sku} ${item.name} ${item.unitOfMeasure} ${item.active ? 'active' : 'inactive'}`
+    `${item.sku} ${item.name} ${item.unitOfMeasure} ${item.active ? 'active' : 'inactive'} ${item.quantityOnHand} ${item.inventoryValue}`
       .toLowerCase()
       .includes(itemQuery.trim().toLowerCase()),
   );
   const stockPage = usePaginatedRows(filteredStock, stockQuery);
   const itemPage = usePaginatedRows(filteredItems, itemQuery);
-  const filteredTransfers = filterRowsByDateRange(transfers, (transfer) => transfer.transferDate, transferFrom, transferTo);
-  const filteredAdjustments = filterRowsByDateRange(adjustments, (adjustment) => adjustment.adjustmentDate, adjustmentFrom, adjustmentTo);
-  const filteredMovements = filterRowsByDateRange(movements, (movement) => movement.movementDate, movementFrom, movementTo);
-  const transferPage = usePaginatedRows(filteredTransfers, `${transferFrom}:${transferTo}`);
-  const adjustmentPage = usePaginatedRows(filteredAdjustments, `${adjustmentFrom}:${adjustmentTo}`);
-  const movementPage = usePaginatedRows(filteredMovements, `${movementFrom}:${movementTo}`);
+  const filteredTransfers = filterRowsByDateRangeAndQuery(transfers, (transfer) => transfer.transferDate, transferFrom, transferTo, transferQuery);
+  const filteredAdjustments = filterRowsByDateRangeAndQuery(adjustments, (adjustment) => adjustment.adjustmentDate, adjustmentFrom, adjustmentTo, adjustmentQuery);
+  const filteredMovements = filterRowsByDateRangeAndQuery(movements, (movement) => movement.movementDate, movementFrom, movementTo, movementQuery);
+  const transferPage = usePaginatedRows(filteredTransfers, `${transferFrom}:${transferTo}:${transferQuery}`);
+  const adjustmentPage = usePaginatedRows(filteredAdjustments, `${adjustmentFrom}:${adjustmentTo}:${adjustmentQuery}`);
+  const movementPage = usePaginatedRows(filteredMovements, `${movementFrom}:${movementTo}:${movementQuery}`);
 
   if (loading) {
     return <Box sx={{ display: 'grid', minHeight: 260, placeItems: 'center' }}><CircularProgress /></Box>;
@@ -455,6 +458,7 @@ export function InventoryWorkspace({
         <DateRangeFilter label="Warehouse transfers" from={transferFrom} to={transferTo}
           onFromChange={setTransferFrom} onToChange={setTransferTo}
           total={transfers.length} visible={filteredTransfers.length}
+          query={transferQuery} onQueryChange={setTransferQuery} searchLabel="warehouse transfers"
           actions={<Button variant="contained" startIcon={<SwapHorizOutlined />} onClick={() => setTransferDialogOpen(true)}>Transfer stock</Button>} />
         <TableContainer>
           <Table size="small" aria-label="Inventory items">
@@ -469,7 +473,7 @@ export function InventoryWorkspace({
                   <TableCell align="right">{formatMoney(transfer.unitCost)}</TableCell>
                 </TableRow>
               ))}
-              {!filteredTransfers.length && <TableRow><TableCell colSpan={7}>{transfers.length ? 'No transfers match this date range.' : 'No warehouse transfers recorded yet.'}</TableCell></TableRow>}
+              {!filteredTransfers.length && <TableRow><TableCell colSpan={7}>{transfers.length ? 'No transfers match these filters.' : 'No warehouse transfers recorded yet.'}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </TableContainer>
@@ -485,6 +489,7 @@ export function InventoryWorkspace({
         <DateRangeFilter label="Stock count adjustments" from={adjustmentFrom} to={adjustmentTo}
           onFromChange={setAdjustmentFrom} onToChange={setAdjustmentTo}
           total={adjustments.length} visible={filteredAdjustments.length}
+          query={adjustmentQuery} onQueryChange={setAdjustmentQuery} searchLabel="stock adjustments"
           actions={<Button variant="contained" startIcon={<FactCheckOutlined />} onClick={() => setAdjustmentDialogOpen(true)}>Count stock</Button>} />
         <TableContainer>
           <Table size="small" aria-label="Stock count adjustments">
@@ -500,7 +505,7 @@ export function InventoryWorkspace({
                   <TableCell align="right">{formatMoney(adjustment.totalCost)}</TableCell><TableCell>{adjustment.reason}</TableCell>
                 </TableRow>
               ))}
-              {!filteredAdjustments.length && <TableRow><TableCell colSpan={9}>{adjustments.length ? 'No adjustments match this date range.' : 'No stock count adjustments recorded yet.'}</TableCell></TableRow>}
+              {!filteredAdjustments.length && <TableRow><TableCell colSpan={9}>{adjustments.length ? 'No adjustments match these filters.' : 'No stock count adjustments recorded yet.'}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </TableContainer>
@@ -515,7 +520,8 @@ export function InventoryWorkspace({
         </Box>
         <DateRangeFilter label="Inventory movements" from={movementFrom} to={movementTo}
           onFromChange={setMovementFrom} onToChange={setMovementTo}
-          total={movements.length} visible={filteredMovements.length} />
+          total={movements.length} visible={filteredMovements.length}
+          query={movementQuery} onQueryChange={setMovementQuery} searchLabel="inventory movements" />
         <TableContainer>
           <Table size="small" aria-label="Recent inventory movements">
             <TableHead><TableRow><TableCell>Date</TableCell><TableCell>Type</TableCell><TableCell>Item</TableCell><TableCell>Warehouse</TableCell><TableCell align="right">Quantity</TableCell><TableCell align="right">Unit cost</TableCell><TableCell align="right">Cost</TableCell></TableRow></TableHead>
@@ -531,7 +537,7 @@ export function InventoryWorkspace({
                   <TableCell align="right">{formatMoney(movement.totalCost)}</TableCell>
                 </TableRow>
               ))}
-              {!filteredMovements.length && <TableRow><TableCell colSpan={7}>{movements.length ? 'No movements match this date range.' : 'No inventory movements recorded yet.'}</TableCell></TableRow>}
+              {!filteredMovements.length && <TableRow><TableCell colSpan={7}>{movements.length ? 'No movements match these filters.' : 'No inventory movements recorded yet.'}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </TableContainer>

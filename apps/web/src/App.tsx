@@ -741,13 +741,13 @@ const navigation = [
 ];
 
 const navigationGroups = [
-  { title: 'Accounting', icon: AccountBalanceOutlined, sections: ['accounts', 'journals'] as const },
-  { title: 'Sales & Receivables', icon: PointOfSaleOutlined, sections: ['customers', 'invoices', 'receivables', 'quotes', 'recurring', 'advances'] as const },
-  { title: 'Purchases', icon: ShoppingCartOutlined, sections: ['purchases'] as const },
-  { title: 'Operations', icon: Inventory2Outlined, sections: ['inventory', 'budgets', 'fixedAssets', 'projectAccounting', 'payroll'] as const },
-  { title: 'Cash & tax', icon: PaymentsOutlined, sections: ['banking', 'taxCodes'] as const },
-  { title: 'Reports', icon: AssessmentOutlined, sections: ['trialBalance', 'profitAndLoss', 'balanceSheet', 'cashFlow', 'periodClose'] as const },
-  { title: 'Personal', icon: AccountBalanceWalletOutlined, sections: ['personalFinance'] as const },
+  { title: 'Accounting', icon: AccountBalanceOutlined, defaultSection: 'accounts' as const, sections: ['accounts', 'journals'] as const },
+  { title: 'Sales & Receivables', icon: PointOfSaleOutlined, defaultSection: 'customers' as const, sections: ['customers', 'invoices', 'receivables', 'quotes', 'recurring', 'advances'] as const },
+  { title: 'Purchases', icon: ShoppingCartOutlined, defaultSection: 'purchases' as const, sections: ['purchases'] as const },
+  { title: 'Operations', icon: Inventory2Outlined, defaultSection: 'inventory' as const, sections: ['inventory', 'budgets', 'fixedAssets', 'projectAccounting', 'payroll'] as const },
+  { title: 'Cash & tax', icon: PaymentsOutlined, defaultSection: 'banking' as const, sections: ['banking', 'taxCodes'] as const },
+  { title: 'Reports', icon: AssessmentOutlined, defaultSection: 'trialBalance' as const, sections: ['trialBalance', 'profitAndLoss', 'balanceSheet', 'cashFlow', 'periodClose'] as const },
+  { title: 'Personal', icon: AccountBalanceWalletOutlined, defaultSection: 'personalFinance' as const, sections: ['personalFinance'] as const },
 ];
 
 type WorkspaceSection = AccountingSection | SalesSection | 'purchases' | 'inventory' | 'budgets' | 'fixedAssets' | 'projectAccounting' | 'payroll' | 'personalFinance' | 'banking' | 'taxCodes' | 'settings';
@@ -945,7 +945,7 @@ function Workspace({
     ?? (activeSection === 'overview' ? DashboardOutlined : SettingsOutlined);
   const activeTabSection = activeNavigationGroup?.sections.find(
     (section) => section === activeSection,
-  ) ?? activeNavigationGroup?.sections[0];
+  ) ?? activeNavigationGroup?.defaultSection;
   const hasWorkspaceModuleToolbar = Boolean(
     activeNavigationGroup && activeNavigationGroup.sections.length > 1 && activeTabSection,
   );
@@ -977,7 +977,7 @@ function Workspace({
                 className={`sidebar-link sidebar-module-link${selected ? ' selected' : ''}`}
                 aria-current={selected ? 'page' : undefined}
                 onClick={() => {
-                  const section = group.sections.find((item) => item === activeSection) ?? group.sections[0];
+                  const section = group.sections.find((item) => item === activeSection) ?? group.defaultSection;
                   setActiveSection(section);
                   workspaceContentRef.current?.scrollTo({ top: 0 });
                 }}
@@ -1245,14 +1245,17 @@ function Workspace({
               onCreateCompany={onSetup}
               onManageFinancialYear={() => setActiveSection('periodClose')}
             />
+          ) : activeSection === 'banking' ? (
+            company
+              ? <BankingWorkspace companyId={company.id} currencyCode={company.currencyCode} />
+              : <CompanyRequiredState title="Banking" onSetup={onSetup} />
+          ) : activeSection === 'taxCodes' ? (
+            company
+              ? <TaxCodesWorkspace companyId={company.id} currencyCode={company.currencyCode} />
+              : <CompanyRequiredState title="Tax codes" onSetup={onSetup} />
           ) : company ? (
             activeSection === 'purchases' ? (
               <PurchasesWorkspace
-                companyId={company.id}
-                currencyCode={company.currencyCode}
-              />
-            ) : activeSection === 'banking' ? (
-              <BankingWorkspace
                 companyId={company.id}
                 currencyCode={company.currencyCode}
               />
@@ -1266,8 +1269,6 @@ function Workspace({
               <ProjectAccountingWorkspace companyId={company.id} currencyCode={company.currencyCode} />
             ) : activeSection === 'payroll' ? (
               <PayrollWorkspace companyId={company.id} currencyCode={company.currencyCode} />
-            ) : activeSection === 'taxCodes' ? (
-              <TaxCodesWorkspace companyId={company.id} currencyCode={company.currencyCode} />
             ) : isSalesSection(activeSection) ? (
               <SalesWorkspace
                 companyId={company.id}
@@ -1289,12 +1290,7 @@ function Workspace({
               />
             )
           ) : (
-            <Paper className="accounting-empty-state" elevation={0}>
-              <BusinessOutlined />
-              <Typography component="h1">Set up your company first</Typography>
-              <Typography color="text.secondary">Create a company workspace to open its chart of accounts and accounting reports.</Typography>
-              <Button variant="contained" onClick={onSetup}>Set up a company</Button>
-            </Paper>
+            <CompanyRequiredState title={activeHeaderTitle} onSetup={onSetup} />
           )}
         </Box>
       </Box>
@@ -1373,6 +1369,17 @@ function MetricCard({ title, icon, value, detail }: { title: string; icon: React
       </Box>
       <Typography className="metric-value">{value}</Typography>
       <Typography className="metric-detail">{detail}</Typography>
+    </Paper>
+  );
+}
+
+function CompanyRequiredState({ title, onSetup }: { title: string; onSetup: () => void }) {
+  return (
+    <Paper className="accounting-empty-state" elevation={0}>
+      <BusinessOutlined />
+      <Typography component="h1">Set up your company first</Typography>
+      <Typography color="text.secondary">Create a company workspace to open {title.toLowerCase()}.</Typography>
+      <Button variant="contained" startIcon={<BusinessOutlined />} onClick={onSetup}>Set up a company</Button>
     </Paper>
   );
 }

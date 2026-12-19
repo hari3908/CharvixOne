@@ -1,5 +1,5 @@
-import { Box, Button, TextField, Typography } from '@mui/material';
-import { RestartAlt } from '@mui/icons-material';
+import { Box, Button, InputAdornment, TextField, Typography } from '@mui/material';
+import { RestartAlt, SearchOutlined } from '@mui/icons-material';
 import type { ReactNode } from 'react';
 
 export function filterRowsByDateRange<T>(
@@ -15,6 +15,31 @@ export function filterRowsByDateRange<T>(
   });
 }
 
+export function filterRowsByQuery<T extends object>(
+  rows: readonly T[],
+  query: string,
+): T[] {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return [...rows];
+  return rows.filter((row) => {
+    const searchableText = Object.values(row)
+      .filter((value) => typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
+      .join(' ')
+      .toLowerCase();
+    return terms.every((term) => searchableText.includes(term));
+  });
+}
+
+export function filterRowsByDateRangeAndQuery<T extends object>(
+  rows: readonly T[],
+  getDate: (row: T) => string,
+  from: string,
+  to: string,
+  query: string,
+): T[] {
+  return filterRowsByQuery(filterRowsByDateRange(rows, getDate, from, to), query);
+}
+
 export function DateRangeFilter({
   label,
   from,
@@ -24,6 +49,11 @@ export function DateRangeFilter({
   total,
   visible,
   actions,
+  query,
+  onQueryChange,
+  searchLabel,
+  extraFilters,
+  showClear = true,
 }: {
   label: string;
   from: string;
@@ -33,9 +63,33 @@ export function DateRangeFilter({
   total: number;
   visible: number;
   actions?: ReactNode;
+  query?: string;
+  onQueryChange?: (value: string) => void;
+  searchLabel?: string;
+  extraFilters?: ReactNode;
+  showClear?: boolean;
 }) {
   return (
     <Box className="date-range-filter" role="group" aria-label={`${label} date range`}>
+      {searchLabel && onQueryChange && (
+        <TextField
+          className="date-range-search-field"
+          size="small"
+          type="search"
+          label={`Search ${searchLabel.toLowerCase()}`}
+          value={query ?? ''}
+          onChange={(event) => onQueryChange(event.target.value)}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchOutlined fontSize="small" />
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+      )}
       <TextField
         size="small"
         type="date"
@@ -52,15 +106,20 @@ export function DateRangeFilter({
         onChange={(event) => onToChange(event.target.value)}
         slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: from || undefined } }}
       />
-      <Button
-        size="small"
-        disabled={!from && !to}
-        onClick={() => { onFromChange(''); onToChange(''); }}
-        aria-label={`Clear ${label.toLowerCase()} date filter`}
-        startIcon={<RestartAlt fontSize="small" />}
-      >
-        Clear
-      </Button>
+      {extraFilters}
+      {showClear && (
+        <Button
+          className="date-range-clear"
+          size="small"
+          variant="outlined"
+          disabled={!from && !to}
+          onClick={() => { onFromChange(''); onToChange(''); }}
+          aria-label={`Clear ${label.toLowerCase()} date filter`}
+          startIcon={<RestartAlt fontSize="small" />}
+        >
+          Clear
+        </Button>
+      )}
       <Typography variant="caption" aria-live="polite">
         {visible} matching records · {total} total
       </Typography>

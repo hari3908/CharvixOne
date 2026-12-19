@@ -21,7 +21,7 @@ import {
   Typography,
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
-import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { DateRangeFilter, filterRowsByDateRange, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { SearchFilter } from './SearchFilter';
 
 export type SalesSection = 'customers' | 'invoices' | 'receivables' | 'quotes' | 'recurring' | 'advances';
@@ -188,6 +188,7 @@ export function SalesWorkspace({
   const [historyInvoice, setHistoryInvoice] = useState<Invoice | null>(null);
   const [rangeFrom, setRangeFrom] = useState('');
   const [rangeTo, setRangeTo] = useState('');
+  const [listQuery, setListQuery] = useState('');
   const [customerQuery, setCustomerQuery] = useState('');
   const filteredCustomers = customers.filter((customer) =>
     `${customer.name} ${customer.email ?? ''} ${customer.phone ?? ''} ${customer.billingAddress ?? ''} ${customer.active ? 'active' : 'inactive'}`
@@ -195,16 +196,17 @@ export function SalesWorkspace({
       .includes(customerQuery.trim().toLowerCase()),
   );
   const customerPage = usePaginatedRows(filteredCustomers, customerQuery);
-  const filteredInvoices = filterRowsByDateRange(invoices, (row) => row.issueDate, rangeFrom, rangeTo);
-  const filteredReceivables = filterRowsByDateRange(receivables, (row) => row.issueDate, rangeFrom, rangeTo);
-  const filteredQuotes = filterRowsByDateRange(quotes, (row) => row.issuedOn, rangeFrom, rangeTo);
-  const filteredRecurring = filterRowsByDateRange(recurringInvoices, (row) => row.nextIssueOn, rangeFrom, rangeTo);
-  const filteredAdvances = filterRowsByDateRange(advances, (row) => row.receivedOn, rangeFrom, rangeTo);
-  const invoicePage = usePaginatedRows(filteredInvoices, `${rangeFrom}:${rangeTo}`);
-  const receivablePage = usePaginatedRows(filteredReceivables, `${rangeFrom}:${rangeTo}`);
-  const quotePage = usePaginatedRows(filteredQuotes, `${rangeFrom}:${rangeTo}`);
-  const recurringPage = usePaginatedRows(filteredRecurring, `${rangeFrom}:${rangeTo}`);
-  const advancePage = usePaginatedRows(filteredAdvances, `${rangeFrom}:${rangeTo}`);
+  const filteredInvoices = filterRowsByDateRangeAndQuery(invoices, (row) => row.issueDate, rangeFrom, rangeTo, listQuery);
+  const filteredReceivables = filterRowsByDateRangeAndQuery(receivables, (row) => row.issueDate, rangeFrom, rangeTo, listQuery);
+  const filteredQuotes = filterRowsByDateRangeAndQuery(quotes, (row) => row.issuedOn, rangeFrom, rangeTo, listQuery);
+  const filteredRecurring = filterRowsByDateRangeAndQuery(recurringInvoices, (row) => row.nextIssueOn, rangeFrom, rangeTo, listQuery);
+  const filteredAdvances = filterRowsByDateRangeAndQuery(advances, (row) => row.receivedOn, rangeFrom, rangeTo, listQuery);
+  const pageFilter = `${rangeFrom}:${rangeTo}:${listQuery}`;
+  const invoicePage = usePaginatedRows(filteredInvoices, pageFilter);
+  const receivablePage = usePaginatedRows(filteredReceivables, pageFilter);
+  const quotePage = usePaginatedRows(filteredQuotes, pageFilter);
+  const recurringPage = usePaginatedRows(filteredRecurring, pageFilter);
+  const advancePage = usePaginatedRows(filteredAdvances, pageFilter);
 
   async function loadData(signal?: AbortSignal) {
     setLoading(true);
@@ -359,26 +361,31 @@ export function SalesWorkspace({
       {section === 'invoices' && (
         <DateRangeFilter label="Sales invoices" from={rangeFrom} to={rangeTo}
           onFromChange={setRangeFrom} onToChange={setRangeTo} total={invoices.length} visible={filteredInvoices.length}
+          query={listQuery} onQueryChange={setListQuery} searchLabel="sales invoices"
           actions={<Button variant="contained" startIcon={<ReceiptLongOutlined />} onClick={() => setInvoiceDialogOpen(true)} disabled={!customers.length}>Create invoice</Button>} />
       )}
       {section === 'quotes' && (
         <DateRangeFilter label="Sales quotes" from={rangeFrom} to={rangeTo}
           onFromChange={setRangeFrom} onToChange={setRangeTo} total={quotes.length} visible={filteredQuotes.length}
+          query={listQuery} onQueryChange={setListQuery} searchLabel="sales quotes"
           actions={<Button variant="contained" startIcon={<Add />} onClick={() => setQuoteDialogOpen(true)} disabled={!customers.length}>Create quote</Button>} />
       )}
       {section === 'recurring' && (
         <DateRangeFilter label="Recurring invoices" from={rangeFrom} to={rangeTo}
           onFromChange={setRangeFrom} onToChange={setRangeTo} total={recurringInvoices.length} visible={filteredRecurring.length}
+          query={listQuery} onQueryChange={setListQuery} searchLabel="recurring invoices"
           actions={<Button variant="contained" startIcon={<Add />} onClick={() => setRecurringDialogOpen(true)} disabled={!customers.length}>Add schedule</Button>} />
       )}
       {section === 'advances' && (
         <DateRangeFilter label="Customer advances" from={rangeFrom} to={rangeTo}
           onFromChange={setRangeFrom} onToChange={setRangeTo} total={advances.length} visible={filteredAdvances.length}
+          query={listQuery} onQueryChange={setListQuery} searchLabel="customer advances"
           actions={<Button variant="contained" startIcon={<PaymentsOutlined />} onClick={() => setAdvanceDialogOpen(true)} disabled={!customers.length}>Record advance</Button>} />
       )}
       {section === 'receivables' && (
         <DateRangeFilter label="Receivables" from={rangeFrom} to={rangeTo}
-          onFromChange={setRangeFrom} onToChange={setRangeTo} total={receivables.length} visible={filteredReceivables.length} />
+          onFromChange={setRangeFrom} onToChange={setRangeTo} total={receivables.length} visible={filteredReceivables.length}
+          query={listQuery} onQueryChange={setListQuery} searchLabel="receivables" />
       )}
       {section === 'customers' && !loading && (
         <SearchFilter
@@ -440,7 +447,7 @@ export function SalesWorkspace({
                     </TableCell>
                   </TableRow>
                 ))}
-                {!filteredInvoices.length && <TableRow><TableCell colSpan={8}>{invoices.length ? 'No invoices match this date range.' : 'No invoices yet. Create your first invoice for a customer.'}</TableCell></TableRow>}
+                {!filteredInvoices.length && <TableRow><TableCell colSpan={8}>{invoices.length ? 'No invoices match these filters.' : 'No invoices yet. Create your first invoice for a customer.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
@@ -469,7 +476,7 @@ export function SalesWorkspace({
                     </TableCell>
                   </TableRow>
                 ))}
-                {!filteredQuotes.length && <TableRow><TableCell colSpan={7}>{quotes.length ? 'No quotes match this date range.' : 'No quotes yet. Create a quote to begin a sales conversation.'}</TableCell></TableRow>}
+                {!filteredQuotes.length && <TableRow><TableCell colSpan={7}>{quotes.length ? 'No quotes match these filters.' : 'No quotes yet. Create a quote to begin a sales conversation.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
@@ -496,7 +503,7 @@ export function SalesWorkspace({
                     </TableCell>
                   </TableRow>
                 ))}
-                {!filteredRecurring.length && <TableRow><TableCell colSpan={6}>{recurringInvoices.length ? 'No schedules match this date range.' : 'No recurring invoices. Add a schedule to prepare repeat billing.'}</TableCell></TableRow>}
+                {!filteredRecurring.length && <TableRow><TableCell colSpan={6}>{recurringInvoices.length ? 'No schedules match these filters.' : 'No recurring invoices. Add a schedule to prepare repeat billing.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
@@ -517,7 +524,7 @@ export function SalesWorkspace({
                     <TableCell align="right">{money(advance.available)}</TableCell>
                   </TableRow>
                 ))}
-                {!filteredAdvances.length && <TableRow><TableCell colSpan={5}>{advances.length ? 'No advances match this date range.' : 'No customer advances recorded yet.'}</TableCell></TableRow>}
+                {!filteredAdvances.length && <TableRow><TableCell colSpan={5}>{advances.length ? 'No advances match these filters.' : 'No customer advances recorded yet.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
@@ -546,7 +553,7 @@ export function SalesWorkspace({
                     </TableCell>
                   </TableRow>
                 ))}
-                {!filteredReceivables.length && <TableRow><TableCell colSpan={9}>{receivables.length ? 'No receivables match this date range.' : 'No outstanding customer balances.'}</TableCell></TableRow>}
+                {!filteredReceivables.length && <TableRow><TableCell colSpan={9}>{receivables.length ? 'No receivables match these filters.' : 'No outstanding customer balances.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
@@ -1104,8 +1111,9 @@ function ReceiptHistoryDialog({
   const [loading, setLoading] = useState(false);
   const [receiptFrom, setReceiptFrom] = useState('');
   const [receiptTo, setReceiptTo] = useState('');
-  const filteredReceipts = filterRowsByDateRange(receipts, (receipt) => receipt.receivedOn, receiptFrom, receiptTo);
-  const receiptsPage = usePaginatedRows(filteredReceipts, `${receiptFrom}:${receiptTo}`);
+  const [receiptQuery, setReceiptQuery] = useState('');
+  const filteredReceipts = filterRowsByDateRangeAndQuery(receipts, (receipt) => receipt.receivedOn, receiptFrom, receiptTo, receiptQuery);
+  const receiptsPage = usePaginatedRows(filteredReceipts, `${receiptFrom}:${receiptTo}:${receiptQuery}`);
 
   async function loadReceipts(signal?: AbortSignal) {
     if (!invoice) return;
@@ -1144,7 +1152,8 @@ function ReceiptHistoryDialog({
             <>
               <DateRangeFilter label="Invoice receipts" from={receiptFrom} to={receiptTo}
                 onFromChange={setReceiptFrom} onToChange={setReceiptTo}
-                total={receipts.length} visible={filteredReceipts.length} />
+                total={receipts.length} visible={filteredReceipts.length}
+                query={receiptQuery} onQueryChange={setReceiptQuery} searchLabel="invoice receipts" />
               <Table size="small" aria-label="Invoice receipts">
                 <TableHead><TableRow><TableCell>Receipt</TableCell><TableCell>Received</TableCell><TableCell align="right">Amount</TableCell><TableCell align="right">Refundable</TableCell><TableCell /></TableRow></TableHead>
                 <TableBody>
@@ -1160,7 +1169,7 @@ function ReceiptHistoryDialog({
                     </TableRow>
                   ))}
                   {!receipts.length && !loading && <TableRow><TableCell colSpan={5}>No receipts have been recorded.</TableCell></TableRow>}
-                  {!filteredReceipts.length && <TableRow><TableCell colSpan={5}>{receipts.length ? 'No receipts match this date range.' : 'No receipts have been recorded.'}</TableCell></TableRow>}
+                  {!filteredReceipts.length && <TableRow><TableCell colSpan={5}>{receipts.length ? 'No receipts match these filters.' : 'No receipts have been recorded.'}</TableCell></TableRow>}
                 </TableBody>
               </Table>
               {receiptsPage.pagination}

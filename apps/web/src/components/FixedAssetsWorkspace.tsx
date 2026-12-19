@@ -21,7 +21,7 @@ import {
   Typography,
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
-import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { WorkspaceActions } from './WorkspaceActions';
 
 type Account = {
@@ -145,8 +145,10 @@ export function FixedAssetsWorkspace({
   const [notice, setNotice] = useState('');
   const [assetFrom, setAssetFrom] = useState('');
   const [assetTo, setAssetTo] = useState('');
+  const [assetQuery, setAssetQuery] = useState('');
   const [entryFrom, setEntryFrom] = useState('');
   const [entryTo, setEntryTo] = useState('');
+  const [entryQuery, setEntryQuery] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [draft, setDraft] = useState<DraftAsset>(blankDraft);
   const [disposalAsset, setDisposalAsset] = useState<FixedAsset | null>(null);
@@ -292,10 +294,10 @@ export function FixedAssetsWorkspace({
     }
   }
 
-  const filteredAssets = filterRowsByDateRange(assets, (asset) => asset.acquiredOn, assetFrom, assetTo);
-  const filteredEntries = filterRowsByDateRange(entries, (entry) => entry.periodStart, entryFrom, entryTo);
-  const assetsPage = usePaginatedRows(filteredAssets, `${assetFrom}:${assetTo}`);
-  const entriesPage = usePaginatedRows(filteredEntries, `${entryFrom}:${entryTo}`);
+  const filteredAssets = filterRowsByDateRangeAndQuery(assets, (asset) => asset.acquiredOn, assetFrom, assetTo, assetQuery);
+  const filteredEntries = filterRowsByDateRangeAndQuery(entries, (entry) => entry.periodStart, entryFrom, entryTo, entryQuery);
+  const assetsPage = usePaginatedRows(filteredAssets, `${assetFrom}:${assetTo}:${assetQuery}`);
+  const entriesPage = usePaginatedRows(filteredEntries, `${entryFrom}:${entryTo}:${entryQuery}`);
 
   if (loading) {
     return <Box className="accounting-loading"><CircularProgress size={26} /></Box>;
@@ -364,6 +366,7 @@ export function FixedAssetsWorkspace({
             <DateRangeFilter label="Fixed assets" from={assetFrom} to={assetTo}
               onFromChange={setAssetFrom} onToChange={setAssetTo}
               total={assets.length} visible={filteredAssets.length}
+              query={assetQuery} onQueryChange={setAssetQuery} searchLabel="fixed assets"
               actions={
                 <Button variant="contained" startIcon={<Add />} onClick={() => {
                   setError('');
@@ -418,7 +421,7 @@ export function FixedAssetsWorkspace({
                     </TableCell>
                   </TableRow>
                 ))}
-                {!filteredAssets.length && <TableRow><TableCell colSpan={8}>No assets match this date range.</TableCell></TableRow>}
+                {!filteredAssets.length && <TableRow><TableCell colSpan={8}>No assets match these filters.</TableCell></TableRow>}
               </TableBody>
               </Table>
             </TableContainer>
@@ -435,7 +438,8 @@ export function FixedAssetsWorkspace({
           </Box>
           <DateRangeFilter label="Depreciation history" from={entryFrom} to={entryTo}
             onFromChange={setEntryFrom} onToChange={setEntryTo}
-            total={entries.length} visible={filteredEntries.length} />
+            total={entries.length} visible={filteredEntries.length}
+            query={entryQuery} onQueryChange={setEntryQuery} searchLabel="depreciation history" />
           <TableContainer>
             <Table size="small" aria-label="Posted depreciation history">
               <TableHead>
@@ -455,7 +459,7 @@ export function FixedAssetsWorkspace({
                     <TableCell align="right">{formatMoney(entry.amount)}</TableCell>
                   </TableRow>
                 ))}
-                {!filteredEntries.length && <TableRow><TableCell colSpan={4}>No depreciation entries match this date range.</TableCell></TableRow>}
+                {!filteredEntries.length && <TableRow><TableCell colSpan={4}>No depreciation entries match these filters.</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>

@@ -27,7 +27,7 @@ import {
   Typography,
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
-import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { WorkspaceActions } from './WorkspaceActions';
 import { SearchFilter } from './SearchFilter';
 
@@ -229,6 +229,7 @@ export function AccountingCore({
   const [periodNotice, setPeriodNotice] = useState('');
   const [journalFrom, setJournalFrom] = useState('');
   const [journalTo, setJournalTo] = useState('');
+  const [journalQuery, setJournalQuery] = useState('');
   const [accountQuery, setAccountQuery] = useState('');
   const [saving, setSaving] = useState(false);
   const selectedAccount = accounts.find((account) => account.id === accountId);
@@ -292,8 +293,8 @@ export function AccountingCore({
       .includes(accountQuery.trim().toLowerCase()),
   );
   const accountsPage = usePaginatedRows(filteredAccounts, accountQuery);
-  const filteredJournals = filterRowsByDateRange(journals, (journal) => journal.entryDate, journalFrom, journalTo);
-  const journalsPage = usePaginatedRows(filteredJournals, `${journalFrom}:${journalTo}`);
+  const filteredJournals = filterRowsByDateRangeAndQuery(journals, (journal) => journal.entryDate, journalFrom, journalTo, journalQuery);
+  const journalsPage = usePaginatedRows(filteredJournals, `${journalFrom}:${journalTo}:${journalQuery}`);
 
   if (loading) {
     return <Box className="accounting-loading"><CircularProgress size={26} /></Box>;
@@ -364,6 +365,7 @@ export function AccountingCore({
           <DateRangeFilter label="Journal entries" from={journalFrom} to={journalTo}
             onFromChange={setJournalFrom} onToChange={setJournalTo}
             total={journals.length} visible={filteredJournals.length}
+            query={journalQuery} onQueryChange={setJournalQuery} searchLabel="journal entries"
             actions={<Button variant="contained" startIcon={<PostAdd />} onClick={() => setJournalDialogOpen(true)}>New journal</Button>} />
           <TableContainer>
             <Table size="small" aria-label="Posted journal entries">
@@ -382,7 +384,7 @@ export function AccountingCore({
                     </TableCell>
                   </TableRow>
                 ))}
-                {!filteredJournals.length && <TableRow><TableCell colSpan={7}>{journals.length ? 'No journal entries match this date range.' : 'No journal entries posted yet. Create a balanced entry to start your ledger.'}</TableCell></TableRow>}
+                {!filteredJournals.length && <TableRow><TableCell colSpan={7}>{journals.length ? 'No journal entries match these filters.' : 'No journal entries posted yet. Create a balanced entry to start your ledger.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
@@ -478,7 +480,8 @@ export function AccountingCore({
 function TrialBalanceTable({ rows, currencyCode }: { rows: TrialBalanceRow[]; currencyCode: string }) {
   const [query, setQuery] = useState('');
   const filteredRows = rows.filter((row) =>
-    `${row.code} ${row.name} ${row.accountType}`.toLowerCase().includes(query.trim().toLowerCase()),
+    `${row.code} ${row.name} ${row.accountType} ${row.debits} ${row.credits} ${row.balance}`
+      .toLowerCase().includes(query.trim().toLowerCase()),
   );
   const rowsPage = usePaginatedRows(filteredRows, query);
   const totals = useMemo(() => rows.reduce(
@@ -522,7 +525,7 @@ function TrialBalanceTable({ rows, currencyCode }: { rows: TrialBalanceRow[]; cu
 function CashFlowTable({ report, currencyCode }: { report: CashFlowReport; currencyCode: string }) {
   const [query, setQuery] = useState('');
   const filteredMonths = report.months.filter((month) =>
-    `${month.month} ${new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(new Date(`${month.month}-01T12:00:00`))}`
+    `${month.month} ${new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(new Date(`${month.month}-01T12:00:00`))} ${month.inflows} ${month.outflows} ${month.netChange}`
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   );
@@ -722,7 +725,7 @@ function ProfitAndLossTable({ report, currencyCode }: { report: ProfitAndLossRep
     ...report.expenses.map((row) => ({ section: 'Expenses', row })),
   ];
   const filteredRows = allRows.filter(({ section, row }) =>
-    `${section} ${row.code} ${row.name}`.toLowerCase().includes(query.trim().toLowerCase()),
+    `${section} ${row.code} ${row.name} ${row.amount}`.toLowerCase().includes(query.trim().toLowerCase()),
   );
   const rows = usePaginatedRows(filteredRows, query);
   return (
@@ -762,7 +765,7 @@ function BalanceSheetTable({ report, currencyCode }: { report: BalanceSheetRepor
     ...report.equity.map((row) => ({ section: 'Equity', row })),
   ];
   const filteredRows = allRows.filter(({ section, row }) =>
-    `${section} ${row.code} ${row.name}`.toLowerCase().includes(query.trim().toLowerCase()),
+    `${section} ${row.code} ${row.name} ${row.amount}`.toLowerCase().includes(query.trim().toLowerCase()),
   );
   const rows = usePaginatedRows(filteredRows, query);
   return (
@@ -798,12 +801,14 @@ function BalanceSheetTable({ report, currencyCode }: { report: BalanceSheetRepor
 function LedgerTable({ rows, currencyCode, normalBalance }: { rows: LedgerLine[]; currencyCode: string; normalBalance: string }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const filteredRows = filterRowsByDateRange(rows, (row) => row.entryDate, from, to);
-  const rowsPage = usePaginatedRows(filteredRows, `${from}:${to}`);
+  const [query, setQuery] = useState('');
+  const filteredRows = filterRowsByDateRangeAndQuery(rows, (row) => row.entryDate, from, to, query);
+  const rowsPage = usePaginatedRows(filteredRows, `${from}:${to}:${query}`);
   return (
     <Paper className="accounting-table-panel" elevation={0}>
       <DateRangeFilter label="Account ledger" from={from} to={to}
-        onFromChange={setFrom} onToChange={setTo} total={rows.length} visible={filteredRows.length} />
+        onFromChange={setFrom} onToChange={setTo} total={rows.length} visible={filteredRows.length}
+        query={query} onQueryChange={setQuery} searchLabel="account ledger" />
       <TableContainer>
         <Table size="small" aria-label="Account ledger">
           <TableHead><TableRow><TableCell>Date</TableCell><TableCell>Reference</TableCell><TableCell>Description</TableCell><TableCell align="right">Debit</TableCell><TableCell align="right">Credit</TableCell><TableCell align="right">Running balance</TableCell></TableRow></TableHead>
@@ -816,7 +821,7 @@ function LedgerTable({ rows, currencyCode, normalBalance }: { rows: LedgerLine[]
                 <TableCell align="right">{money(Math.abs(row.runningBalance), currencyCode)} {row.runningBalance < 0 ? (normalBalance === 'DEBIT' ? 'Cr' : 'Dr') : (normalBalance === 'DEBIT' ? 'Dr' : 'Cr')}</TableCell>
               </TableRow>
             ))}
-            {!filteredRows.length && <TableRow><TableCell colSpan={6}>{rows.length ? 'No ledger entries match this date range.' : 'No posted activity for this account in the active financial year.'}</TableCell></TableRow>}
+            {!filteredRows.length && <TableRow><TableCell colSpan={6}>{rows.length ? 'No ledger entries match these filters.' : 'No posted activity for this account in the active financial year.'}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </TableContainer>

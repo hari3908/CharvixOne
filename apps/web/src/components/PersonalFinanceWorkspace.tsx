@@ -24,7 +24,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { SearchFilter } from './SearchFilter';
 
 type Overview = {
@@ -146,35 +146,40 @@ export function PersonalFinanceWorkspace() {
   const [budgetPage, setBudgetPage] = useState(0);
   const [transactionFrom, setTransactionFrom] = useState('');
   const [transactionTo, setTransactionTo] = useState('');
+  const [transactionQuery, setTransactionQuery] = useState('');
   const [budgetFrom, setBudgetFrom] = useState('');
   const [budgetTo, setBudgetTo] = useState('');
+  const [budgetQuery, setBudgetQuery] = useState('');
   const [accountsQuery, setAccountsQuery] = useState('');
   const [goalsQuery, setGoalsQuery] = useState('');
   const [scheduleQuery, setScheduleQuery] = useState('');
   const rowsPerPage = 6;
   const filteredTransactions = useMemo(
-    () => filterRowsByDateRange(transactions, (transaction) => transaction.transactionDate, transactionFrom, transactionTo),
-    [transactions, transactionFrom, transactionTo],
+    () => filterRowsByDateRangeAndQuery(transactions, (transaction) => transaction.transactionDate, transactionFrom, transactionTo, transactionQuery),
+    [transactions, transactionFrom, transactionTo, transactionQuery],
   );
   const filteredBudgets = useMemo(
-    () => filterRowsByDateRange(budgets, (budget) => budget.monthStart, budgetFrom, budgetTo),
-    [budgets, budgetFrom, budgetTo],
+    () => filterRowsByDateRangeAndQuery(budgets, (budget) => budget.monthStart, budgetFrom, budgetTo, budgetQuery),
+    [budgets, budgetFrom, budgetTo, budgetQuery],
   );
   const normalizedAccountsQuery = accountsQuery.trim().toLowerCase();
   const filteredPersonalAccounts = accounts.filter((account) =>
-    `${account.name} ${account.accountType}`.toLowerCase().includes(normalizedAccountsQuery),
+    `${account.name} ${account.accountType} ${account.openingBalance} ${account.balance}`.toLowerCase().includes(normalizedAccountsQuery),
   );
   const filteredCards = cards.filter((card) =>
-    `${card.displayName} ${card.issuer} ${card.lastFour}`.toLowerCase().includes(normalizedAccountsQuery),
+    `${card.displayName} ${card.issuer} ${card.lastFour} ${card.creditLimit} ${card.outstandingBalance} ${card.availableCredit} ${card.statementDay} ${card.paymentDueDay}`
+      .toLowerCase().includes(normalizedAccountsQuery),
   );
   const filteredLoans = loans.filter((loan) =>
-    `${loan.name} ${loan.lender} ${loan.outstandingPrincipal}`.toLowerCase().includes(normalizedAccountsQuery),
+    `${loan.name} ${loan.lender} ${loan.originalPrincipal} ${loan.annualInterestRate} ${loan.termMonths} ${loan.monthlyPayment} ${loan.outstandingPrincipal} ${loan.interestPaid} ${loan.paymentsMade}`
+      .toLowerCase().includes(normalizedAccountsQuery),
   );
   const filteredGoals = goals.filter((goal) =>
-    `${goal.name} ${goal.dueDate ?? ''}`.toLowerCase().includes(goalsQuery.trim().toLowerCase()),
+    `${goal.name} ${goal.dueDate ?? ''} ${goal.targetAmount} ${goal.savedAmount}`
+      .toLowerCase().includes(goalsQuery.trim().toLowerCase()),
   );
   const filteredRecurringTransactions = recurringTransactions.filter((row) =>
-    `${row.description} ${row.category} ${row.accountName} ${row.nextRunDate} ${row.direction}`
+    `${row.description} ${row.category} ${row.accountName} ${row.nextRunDate} ${row.direction} ${row.amount} ${row.intervalMonths}`
       .toLowerCase()
       .includes(scheduleQuery.trim().toLowerCase()),
   );
@@ -587,10 +592,13 @@ export function PersonalFinanceWorkspace() {
                 label="Personal transactions"
                 from={transactionFrom}
                 to={transactionTo}
-                onFromChange={setTransactionFrom}
-                onToChange={setTransactionTo}
+                onFromChange={(value) => { setTransactionFrom(value); setTransactionPage(0); }}
+                onToChange={(value) => { setTransactionTo(value); setTransactionPage(0); }}
                 total={transactions.length}
                 visible={filteredTransactions.length}
+                query={transactionQuery}
+                onQueryChange={(value) => { setTransactionQuery(value); setTransactionPage(0); }}
+                searchLabel="transactions"
                 actions={
                   <Stack direction="row" spacing={1} className="personal-filter-actions">
                     <Button component="a" href="/v1/personal/transactions/export" variant="outlined" size="small">Export CSV</Button>
@@ -614,7 +622,7 @@ export function PersonalFinanceWorkspace() {
                     <TableCell align="right">{formatMoney.format(transaction.amount)}</TableCell>
                   </TableRow>
                 ))}
-                {!filteredTransactions.length && <TableRow><TableCell colSpan={6}>{transactions.length ? 'No transactions match this date range.' : 'No transactions yet.'}</TableCell></TableRow>}</TableBody>
+                {!filteredTransactions.length && <TableRow><TableCell colSpan={6}>{transactions.length ? 'No transactions match these filters.' : 'No transactions yet.'}</TableCell></TableRow>}</TableBody>
               </Table></TableContainer>
               <ListPagination count={filteredTransactions.length} page={transactionPage} onPageChange={setTransactionPage} />
             </Paper>
@@ -631,10 +639,13 @@ export function PersonalFinanceWorkspace() {
                 label="Monthly budgets"
                 from={budgetFrom}
                 to={budgetTo}
-                onFromChange={setBudgetFrom}
-                onToChange={setBudgetTo}
+                onFromChange={(value) => { setBudgetFrom(value); setBudgetPage(0); }}
+                onToChange={(value) => { setBudgetTo(value); setBudgetPage(0); }}
                 total={budgets.length}
                 visible={filteredBudgets.length}
+                query={budgetQuery}
+                onQueryChange={(value) => { setBudgetQuery(value); setBudgetPage(0); }}
+                searchLabel="monthly budgets"
                 actions={<Button size="small" variant="contained" startIcon={<Add />} onClick={() => setBudgetDialogOpen(true)}>Add budget</Button>}
               />
               <TableContainer><Table size="small" aria-label="Monthly budgets">
@@ -647,7 +658,7 @@ export function PersonalFinanceWorkspace() {
                     <TableCell align="right">{formatMoney.format(budget.remaining)}</TableCell>
                   </TableRow>
                 ))}
-                  {!filteredBudgets.length && <TableRow><TableCell colSpan={5}>{budgets.length ? 'No budgets match this date range.' : 'No monthly budgets yet.'}</TableCell></TableRow>}
+                  {!filteredBudgets.length && <TableRow><TableCell colSpan={5}>{budgets.length ? 'No budgets match these filters.' : 'No monthly budgets yet.'}</TableCell></TableRow>}
                 </TableBody>
               </Table></TableContainer>
               <ListPagination count={filteredBudgets.length} page={budgetPage} onPageChange={setBudgetPage} />

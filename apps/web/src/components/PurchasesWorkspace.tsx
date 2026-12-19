@@ -23,7 +23,7 @@ import {
   Typography,
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
-import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { SearchFilter } from './SearchFilter';
 
 type Supplier = {
@@ -166,6 +166,7 @@ export function PurchasesWorkspace({
   const [notice, setNotice] = useState('');
   const [rangeFrom, setRangeFrom] = useState('');
   const [rangeTo, setRangeTo] = useState('');
+  const [rangeQuery, setRangeQuery] = useState('');
   const [supplierQuery, setSupplierQuery] = useState('');
   const [supplierDialog, setSupplierDialog] = useState(false);
   const [billDialog, setBillDialog] = useState(false);
@@ -423,14 +424,15 @@ export function PurchasesWorkspace({
       .includes(supplierQuery.trim().toLowerCase()),
   );
   const supplierPage = usePaginatedRows(filteredSuppliers, supplierQuery);
-  const filteredOrders = filterRowsByDateRange(purchaseOrders, (row) => row.orderedOn, rangeFrom, rangeTo);
-  const filteredReturns = filterRowsByDateRange(purchaseReturns, (row) => row.returnedOn, rangeFrom, rangeTo);
-  const filteredPayables = filterRowsByDateRange(payables, (row) => row.dueDate, rangeFrom, rangeTo);
-  const filteredBills = filterRowsByDateRange(bills, (row) => row.issueDate, rangeFrom, rangeTo);
-  const orderPage = usePaginatedRows(filteredOrders, `${rangeFrom}:${rangeTo}`);
-  const returnPage = usePaginatedRows(filteredReturns, `${rangeFrom}:${rangeTo}`);
-  const payablePage = usePaginatedRows(filteredPayables, `${rangeFrom}:${rangeTo}`);
-  const billPage = usePaginatedRows(filteredBills, `${rangeFrom}:${rangeTo}`);
+  const filteredOrders = filterRowsByDateRangeAndQuery(purchaseOrders, (row) => row.orderedOn, rangeFrom, rangeTo, rangeQuery);
+  const filteredReturns = filterRowsByDateRangeAndQuery(purchaseReturns, (row) => row.returnedOn, rangeFrom, rangeTo, rangeQuery);
+  const filteredPayables = filterRowsByDateRangeAndQuery(payables, (row) => row.dueDate, rangeFrom, rangeTo, rangeQuery);
+  const filteredBills = filterRowsByDateRangeAndQuery(bills, (row) => row.issueDate, rangeFrom, rangeTo, rangeQuery);
+  const pageFilter = `${rangeFrom}:${rangeTo}:${rangeQuery}`;
+  const orderPage = usePaginatedRows(filteredOrders, pageFilter);
+  const returnPage = usePaginatedRows(filteredReturns, pageFilter);
+  const payablePage = usePaginatedRows(filteredPayables, pageFilter);
+  const billPage = usePaginatedRows(filteredBills, pageFilter);
 
   if (loading) {
     return <Box sx={{ display: 'grid', minHeight: 260, placeItems: 'center' }}><CircularProgress /></Box>;
@@ -463,13 +465,17 @@ export function PurchasesWorkspace({
       )}
       {page === 'orders' && <DateRangeFilter label="Purchase orders" from={rangeFrom} to={rangeTo}
         onFromChange={setRangeFrom} onToChange={setRangeTo} total={purchaseOrders.length} visible={filteredOrders.length}
+        query={rangeQuery} onQueryChange={setRangeQuery} searchLabel="purchase orders"
         actions={<Button variant="contained" startIcon={<Add />} onClick={() => { setError(''); setOrderDialog(true); }}>New order</Button>} />}
       {page === 'returns' && <DateRangeFilter label="Supplier returns" from={rangeFrom} to={rangeTo}
-        onFromChange={setRangeFrom} onToChange={setRangeTo} total={purchaseReturns.length} visible={filteredReturns.length} />}
+        onFromChange={setRangeFrom} onToChange={setRangeTo} total={purchaseReturns.length} visible={filteredReturns.length}
+        query={rangeQuery} onQueryChange={setRangeQuery} searchLabel="supplier returns" />}
       {page === 'payables' && <DateRangeFilter label="Supplier payables" from={rangeFrom} to={rangeTo}
-        onFromChange={setRangeFrom} onToChange={setRangeTo} total={payables.length} visible={filteredPayables.length} />}
+        onFromChange={setRangeFrom} onToChange={setRangeTo} total={payables.length} visible={filteredPayables.length}
+        query={rangeQuery} onQueryChange={setRangeQuery} searchLabel="supplier payables" />}
       {page === 'bills' && <DateRangeFilter label="Purchase bills" from={rangeFrom} to={rangeTo}
         onFromChange={setRangeFrom} onToChange={setRangeTo} total={bills.length} visible={filteredBills.length}
+        query={rangeQuery} onQueryChange={setRangeQuery} searchLabel="purchase bills"
         actions={<Button variant="contained" startIcon={<Add />} onClick={() => { setError(''); setBillDialog(true); }}>New bill</Button>} />}
       <Paper className="dashboard-panel purchases-table-panel" elevation={0}
         role="tabpanel" id="purchases-tabpanel" aria-labelledby={`purchases-tab-${page}`} tabIndex={0}>
@@ -506,7 +512,7 @@ export function PurchasesWorkspace({
                     }}>Create bill</Button>}</TableCell>
                   </TableRow>
                 ))}
-                {!filteredOrders.length && <TableRow><TableCell colSpan={7}>{purchaseOrders.length ? 'No orders match this date range.' : 'No purchase orders recorded yet.'}</TableCell></TableRow>}
+                {!filteredOrders.length && <TableRow><TableCell colSpan={7}>{purchaseOrders.length ? 'No orders match these filters.' : 'No purchase orders recorded yet.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
@@ -522,7 +528,7 @@ export function PurchasesWorkspace({
                     <TableCell align="right">{formatMoney(item.amount)}</TableCell><TableCell align="right">{formatMoney(item.taxTotal)}</TableCell>
                   </TableRow>
                 ))}
-                {!filteredReturns.length && <TableRow><TableCell colSpan={6}>{purchaseReturns.length ? 'No returns match this date range.' : 'No supplier returns recorded yet.'}</TableCell></TableRow>}
+                {!filteredReturns.length && <TableRow><TableCell colSpan={6}>{purchaseReturns.length ? 'No returns match these filters.' : 'No supplier returns recorded yet.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
@@ -537,7 +543,7 @@ export function PurchasesWorkspace({
                     <TableCell>{item.dueDate}</TableCell><TableCell align="right">{formatMoney(item.balanceDue)}</TableCell>
                   </TableRow>
                 ))}
-                {!filteredPayables.length && <TableRow><TableCell colSpan={4}>{payables.length ? 'No payables match this date range.' : 'No outstanding payables.'}</TableCell></TableRow>}
+                {!filteredPayables.length && <TableRow><TableCell colSpan={4}>{payables.length ? 'No payables match these filters.' : 'No outstanding payables.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
@@ -564,7 +570,7 @@ export function PurchasesWorkspace({
                     </TableCell>
                   </TableRow>
                 ))}
-                {!filteredBills.length && <TableRow><TableCell colSpan={8}>{bills.length ? 'No bills match this date range.' : 'No bills recorded yet.'}</TableCell></TableRow>}
+                {!filteredBills.length && <TableRow><TableCell colSpan={8}>{bills.length ? 'No bills match these filters.' : 'No bills recorded yet.'}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>

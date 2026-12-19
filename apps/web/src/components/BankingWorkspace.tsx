@@ -21,7 +21,7 @@ import {
   Typography,
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
-import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { WorkspaceActions } from './WorkspaceActions';
 import { SearchFilter } from './SearchFilter';
 
@@ -115,6 +115,7 @@ export function BankingWorkspace({
   const [notice, setNotice] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [statementQuery, setStatementQuery] = useState('');
   const [accountDialog, setAccountDialog] = useState(false);
   const [statementDialog, setStatementDialog] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -283,15 +284,18 @@ export function BankingWorkspace({
 
   const selectedAccount = accounts.find((account) => account.id === selectedAccountId);
   const filteredAccounts = accounts.filter((account) =>
-    `${account.displayName} ${account.accountCode} ${account.accountName} ${account.accountLastFour}`
+    `${account.displayName} ${account.accountCode} ${account.accountName} ${account.accountLastFour} ${account.statementLineCount} ${account.reconciledCount}`
       .toLowerCase()
       .includes(accountQuery.trim().toLowerCase()),
   );
   const pendingCount = statementLines.filter((line) => !line.reconciled).length;
-  const filteredStatementLines = filterRowsByDateRange(
-    statementLines, (line) => line.transactionDate, dateFrom, dateTo,
+  const filteredStatementLines = filterRowsByDateRangeAndQuery(
+    statementLines, (line) => line.transactionDate, dateFrom, dateTo, statementQuery,
   );
-  const statementPage = usePaginatedRows(filteredStatementLines, `${dateFrom}:${dateTo}`);
+  const statementPage = usePaginatedRows(
+    filteredStatementLines,
+    `${selectedAccountId}:${dateFrom}:${dateTo}:${statementQuery}`,
+  );
 
   return (
     <Box>
@@ -372,6 +376,9 @@ export function BankingWorkspace({
               onToChange={setDateTo}
               total={statementLines.length}
               visible={filteredStatementLines.length}
+              query={statementQuery}
+              onQueryChange={setStatementQuery}
+              searchLabel="statement transactions"
               actions={
                 <Box className="banking-actions">
                   <Button variant="outlined" startIcon={<UploadFileOutlined />} onClick={() => importInput.current?.click()} disabled={!selectedAccount || importing}>
@@ -415,7 +422,7 @@ export function BankingWorkspace({
                       <TableCell align="right">{!line.reconciled && <Button size="small" disabled={!selectedMatches[line.id] || saving} onClick={() => void matchLine(line.id)}>Match</Button>}</TableCell>
                     </TableRow>
                   ))}
-                  {!filteredStatementLines.length && <TableRow><TableCell colSpan={6}>{statementLines.length ? 'No transactions match this date range.' : 'No statement transactions yet.'}</TableCell></TableRow>}
+                  {!filteredStatementLines.length && <TableRow><TableCell colSpan={6}>{statementLines.length ? 'No transactions match these filters.' : 'No statement transactions yet.'}</TableCell></TableRow>}
                 </TableBody>
               </Table>
             </TableContainer>

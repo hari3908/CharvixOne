@@ -23,7 +23,7 @@ import {
   Typography,
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
-import { DateRangeFilter, filterRowsByDateRange } from './DateRangeFilter';
+import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { SearchFilter } from './SearchFilter';
 
 type Account = { id: string; code: string; name: string; accountType: string; cashBank: boolean; active: boolean };
@@ -91,6 +91,7 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
   const [notice, setNotice] = useState('');
   const [runFrom, setRunFrom] = useState('');
   const [runTo, setRunTo] = useState('');
+  const [runQuery, setRunQuery] = useState('');
   const [employeeQuery, setEmployeeQuery] = useState('');
   const [tab, setTab] = useState(0);
   const [dialog, setDialog] = useState<'employee' | 'run' | 'pay' | null>(null);
@@ -235,10 +236,10 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
     } finally { setSaving(false); }
   }
 
-  const filteredRuns = filterRowsByDateRange(runs, (run) => run.runDate, runFrom, runTo);
-  const runsPage = usePaginatedRows(filteredRuns, `${runFrom}:${runTo}`);
+  const filteredRuns = filterRowsByDateRangeAndQuery(runs, (run) => run.runDate, runFrom, runTo, runQuery);
+  const runsPage = usePaginatedRows(filteredRuns, `${runFrom}:${runTo}:${runQuery}`);
   const filteredEmployees = employees.filter((employee) =>
-    `${employee.code} ${employee.name} ${employee.costCentreCode ?? ''} ${employee.costCentreName ?? ''} ${employee.active ? 'active' : 'inactive'}`
+    `${employee.code} ${employee.name} ${employee.costCentreCode ?? ''} ${employee.costCentreName ?? ''} ${employee.active ? 'active' : 'inactive'} ${employee.monthlyGrossPay}`
       .toLowerCase()
       .includes(employeeQuery.trim().toLowerCase()),
   );
@@ -270,6 +271,7 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
         {tab === 0 && <DateRangeFilter label="Payroll runs" from={runFrom} to={runTo}
           onFromChange={setRunFrom} onToChange={setRunTo}
           total={runs.length} visible={filteredRuns.length}
+          query={runQuery} onQueryChange={setRunQuery} searchLabel="payroll runs"
           actions={<Button variant="contained" startIcon={<Add />} disabled={!activeEmployees.length} onClick={openRunDialog}>New payroll run</Button>} />}
         {tab === 0 && (filteredRuns.length ? <TableContainer><Table size="small" aria-label="Payroll runs">
           <TableHead><TableRow><TableCell>Reference</TableCell><TableCell>Date</TableCell><TableCell>Employees</TableCell>
@@ -284,8 +286,8 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
             <TableCell>{run.status === 'UNPAID' && <Button size="small" startIcon={<PaidOutlined />}
               onClick={() => { setSelectedRun(run); setPaymentDate(localDate()); setDialog('pay'); }}>Pay</Button>}</TableCell>
           </TableRow>)}</TableBody></Table></TableContainer> :
-          <Box className="payroll-empty"><Typography variant="subtitle1">{runs.length ? 'No payroll runs in this date range' : 'No payroll runs yet'}</Typography>
-            <Typography color="text.secondary">{runs.length ? 'Choose a different date range or clear the filter.' : 'Create an employee, then post a payroll run.'}</Typography></Box>)}
+          <Box className="payroll-empty"><Typography variant="subtitle1">{runs.length ? 'No payroll runs match these filters' : 'No payroll runs yet'}</Typography>
+            <Typography color="text.secondary">{runs.length ? 'Adjust the dates or search terms and try again.' : 'Create an employee, then post a payroll run.'}</Typography></Box>)}
         {tab === 0 && runsPage.pagination}
         {tab === 1 && <>
           <SearchFilter

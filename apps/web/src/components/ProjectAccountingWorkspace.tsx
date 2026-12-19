@@ -165,7 +165,7 @@ export function ProjectAccountingWorkspace({
 
   const normalizedQuery = query.trim().toLowerCase();
   const filteredAllocations = allocations.filter((row) =>
-    `${row.costCentreCode} ${row.costCentreName} ${row.projectCode ?? ''} ${row.projectName ?? ''} ${row.accountType}`
+    `${row.costCentreCode} ${row.costCentreName} ${row.projectCode ?? ''} ${row.projectName ?? ''} ${row.accountType} ${row.amount}`
       .toLowerCase()
       .includes(normalizedQuery),
   );

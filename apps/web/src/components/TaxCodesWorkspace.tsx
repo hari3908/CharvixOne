@@ -26,6 +26,7 @@ import {
 } from '@mui/material';
 import { usePaginatedRows } from './usePaginatedRows';
 import { SearchFilter } from './SearchFilter';
+import { DateRangeFilter, filterRowsByQuery } from './DateRangeFilter';
 
 type TaxScope = 'SALES' | 'PURCHASE';
 type TaxCode = {
@@ -105,6 +106,7 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
   const [registerScope, setRegisterScope] = useState<TaxScope>('SALES');
   const [registerFrom, setRegisterFrom] = useState(`${new Date().getFullYear()}-01-01`);
   const [registerTo, setRegisterTo] = useState(localDate());
+  const [registerQuery, setRegisterQuery] = useState('');
   const [form, setForm] = useState({
     code: '',
     name: '',
@@ -217,7 +219,11 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
     setDialogOpen(true);
   }
 
-  const registerPage = usePaginatedRows(registerRows);
+  const filteredRegisterRows = filterRowsByQuery(registerRows, registerQuery);
+  const registerPage = usePaginatedRows(
+    filteredRegisterRows,
+    `${registerFrom}:${registerTo}:${registerScope}:${registerQuery}`,
+  );
   const filteredTaxCodes = taxCodes.filter((taxCode) =>
     `${taxCode.code} ${taxCode.name} ${taxCode.scope} ${taxCode.rate} ${taxCode.accountCode} ${taxCode.accountName} ${taxCode.active ? 'active' : 'inactive'}`
       .toLowerCase()
@@ -264,17 +270,30 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
       )}
       {page === 'register' ? (
         <>
-          <Paper className="dashboard-panel tax-register-filters" elevation={0}>
-            <TextField select label="Tax scope" value={registerScope} onChange={(event) => setRegisterScope(event.target.value as TaxScope)}>
-              <MenuItem value="SALES">Sales tax</MenuItem>
-              <MenuItem value="PURCHASE">Purchase tax</MenuItem>
-            </TextField>
-            <TextField type="date" label="From" slotProps={{ inputLabel: { shrink: true } }} value={registerFrom} onChange={(event) => setRegisterFrom(event.target.value)} />
-            <TextField type="date" label="To" slotProps={{ inputLabel: { shrink: true } }} value={registerTo} onChange={(event) => setRegisterTo(event.target.value)} />
-            <Button variant="contained" disabled={saving || !registerFrom || !registerTo} onClick={() => void loadRegister()}>
-              {saving ? 'Loading…' : 'Run register'}
-            </Button>
-          </Paper>
+          <DateRangeFilter
+            label="Tax register"
+            from={registerFrom}
+            to={registerTo}
+            onFromChange={setRegisterFrom}
+            onToChange={setRegisterTo}
+            total={registerRows.length}
+            visible={filteredRegisterRows.length}
+            query={registerQuery}
+            onQueryChange={setRegisterQuery}
+            searchLabel="tax register"
+            showClear={false}
+            extraFilters={
+              <TextField select size="small" label="Tax scope" value={registerScope} onChange={(event) => setRegisterScope(event.target.value as TaxScope)}>
+                <MenuItem value="SALES">Sales tax</MenuItem>
+                <MenuItem value="PURCHASE">Purchase tax</MenuItem>
+              </TextField>
+            }
+            actions={
+              <Button variant="contained" disabled={saving || !registerFrom || !registerTo} onClick={() => void loadRegister()}>
+                {saving ? 'Loading…' : 'Run register'}
+              </Button>
+            }
+          />
           <Paper className="dashboard-panel tax-codes-panel" elevation={0}>
             <TableContainer>
               <Table size="small" aria-label="Tax register transactions">
@@ -291,11 +310,11 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
                       <TableCell align="right">{formatMoney(row.taxAmount)}</TableCell>
                     </TableRow>
                   ))}
-                  {!registerRows.length && <TableRow><TableCell colSpan={7}>Run the register to view transactions in this date range.</TableCell></TableRow>}
-                  {!!registerRows.length && <TableRow>
+                  {!filteredRegisterRows.length && <TableRow><TableCell colSpan={7}>{registerRows.length ? 'No tax transactions match your search.' : 'Run the register to view transactions in this date range.'}</TableCell></TableRow>}
+                  {!!filteredRegisterRows.length && <TableRow>
                     <TableCell colSpan={5} sx={{ fontWeight: 700 }}>Register totals</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700 }}>{formatMoney(registerRows.reduce((total, row) => total + row.taxableAmount, 0))}</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700 }}>{formatMoney(registerRows.reduce((total, row) => total + row.taxAmount, 0))}</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700 }}>{formatMoney(filteredRegisterRows.reduce((total, row) => total + row.taxableAmount, 0))}</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700 }}>{formatMoney(filteredRegisterRows.reduce((total, row) => total + row.taxAmount, 0))}</TableCell>
                   </TableRow>}
                 </TableBody>
               </Table>
