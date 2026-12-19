@@ -72,7 +72,6 @@ import { ProjectAccountingWorkspace } from './components/ProjectAccountingWorksp
 import { PayrollWorkspace } from './components/PayrollWorkspace';
 import { PersonalFinanceWorkspace } from './components/PersonalFinanceWorkspace';
 import { SettingsWorkspace } from './components/SettingsWorkspace';
-import { WorkspaceActionsContext } from './components/WorkspaceActions';
 
 type AuthUser = { id: string; email: string };
 type AuthMode = 'login' | 'register';
@@ -781,7 +780,6 @@ function Workspace({
   const [loggingOut, setLoggingOut] = useState(false);
   const [activeSection, setActiveSection] = useState<WorkspaceSection>('overview');
   const workspaceContentRef = useRef<HTMLDivElement>(null);
-  const [workspaceActionsTarget, setWorkspaceActionsTarget] = useState<HTMLDivElement | null>(null);
   const [mobileMenu, setMobileMenu] = useState<{
     group: MobileMenuGroup;
     anchorPosition: { top: number; left: number };
@@ -1130,10 +1128,8 @@ function Workspace({
                   })}
                 </Tabs>
               </Box>
-              <Box className="workspace-module-actions" ref={setWorkspaceActionsTarget} />
             </Box>
           )}
-          <WorkspaceActionsContext.Provider value={workspaceActionsTarget}>
           {activeSection === 'overview' ? (
             <>
           <Box className="welcome-row">
@@ -1299,7 +1295,6 @@ function Workspace({
               <Button variant="contained" onClick={onSetup}>Set up a company</Button>
             </Paper>
           )}
-          </WorkspaceActionsContext.Provider>
         </Box>
       </Box>
       <Box component="nav" className="mobile-bottom-nav" aria-label="Primary navigation">
