@@ -1685,14 +1685,15 @@ body,
   z-index: 4;
   top: 0;
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
   margin: -20px 0 16px;
   padding: 6px 0 0;
   border-bottom: 1px solid var(--app-border);
   background: var(--app-canvas);
 }
-.workspace-module-tabs { min-width: 0; flex: 1 1 auto; }
+.workspace-module-tabs { width: 100%; min-width: 0; flex: 0 0 auto; }
 .workspace-module-tabs .MuiTabs-root { min-height: 44px; }
 .workspace-module-tabs .MuiTab-root {
   min-width: 100px;
@@ -1732,7 +1733,10 @@ body,
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding-bottom: 5px;
+  max-width: 100%;
+  padding: 0 0 7px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 .workspace-module-actions .MuiButton-root {
   min-height: 38px;
@@ -1779,8 +1783,7 @@ body,
   .workspace-module-toolbar { margin-top: -16px; }
 }
 @media (max-width: 640px) {
-  .workspace-module-toolbar { flex-wrap: wrap; gap: 2px; margin-top: -14px; }
-  .workspace-module-tabs { flex: 1 1 100%; }
+  .workspace-module-toolbar { margin-top: -14px; }
   .workspace-module-tabs .MuiTab-root { min-width: 88px; padding: 7px 11px; font-size: 10px; }
   .workspace-module-actions { width: 100%; padding: 0 0 6px; }
   .workspace-module-actions .MuiButton-root { min-height: 34px; padding: 5px 9px; font-size: 11px; }
