@@ -14,7 +14,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   Switch,
@@ -23,10 +22,12 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { ResponsiveTableContainer as TableContainer } from './ResponsiveTableContainer';
 import { WorkspaceDialog as Dialog } from './WorkspaceDialog';
 import { usePaginatedRows } from './usePaginatedRows';
 import { SearchFilter } from './SearchFilter';
 import { DateRangeFilter, filterRowsByQuery } from './DateRangeFilter';
+import { TableStatus } from './TableStatus';
 
 type TaxScope = 'SALES' | 'PURCHASE';
 type TaxCode = {
@@ -58,7 +59,7 @@ type TaxRegisterRow = {
   taxableAmount: number;
   taxAmount: number;
 };
-type TaxPage = 'codes' | 'register';
+export type TaxPage = 'codes' | 'register';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
@@ -92,8 +93,17 @@ function localDate() {
   return date.toISOString().slice(0, 10);
 }
 
-export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: string; currencyCode: string }) {
-  const [page, setPage] = useState<TaxPage>('codes');
+export function TaxCodesWorkspace({
+  companyId,
+  currencyCode,
+  page,
+  onPageChange,
+}: {
+  companyId: string;
+  currencyCode: string;
+  page: TaxPage;
+  onPageChange: (page: TaxPage) => void;
+}) {
   const [taxCodes, setTaxCodes] = useState<TaxCode[]>([]);
   const [taxCodeQuery, setTaxCodeQuery] = useState('');
   const [registerRows, setRegisterRows] = useState<TaxRegisterRow[]>([]);
@@ -252,8 +262,8 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
       </Box>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')} sx={{ mb: 2 }}>{notice}</Alert>}
-      <Tabs value={page} onChange={(_, value: TaxPage) => setPage(value)}
-        className="purchases-tabs" aria-label="Tax views">
+      <Tabs className="tax-codes-tabs purchases-tabs" value={page} onChange={(_, value: TaxPage) => onPageChange(value)}
+        aria-label="Tax views">
         <Tab id="tax-tab-codes" aria-controls="tax-tabpanel" value="codes" label="Tax codes" />
         <Tab id="tax-tab-register" aria-controls="tax-tabpanel" value="register" label="Tax register" />
       </Tabs>
@@ -343,7 +353,7 @@ export function TaxCodesWorkspace({ companyId, currencyCode }: { companyId: stri
                     <TableCell>{taxCode.scope === 'SALES' ? 'Sales' : 'Purchases'}</TableCell>
                     <TableCell align="right">{taxCode.rate}%</TableCell>
                     <TableCell>{taxCode.accountCode} · {taxCode.accountName}</TableCell>
-                    <TableCell>{taxCode.active ? 'Active' : 'Inactive'}</TableCell>
+                    <TableCell><TableStatus status={taxCode.active ? 'ACTIVE' : 'INACTIVE'} /></TableCell>
                     <TableCell align="right"><Button size="small" startIcon={<EditOutlined />} onClick={() => openEditDialog(taxCode)}>Edit</Button></TableCell>
                   </TableRow>
                 ))}

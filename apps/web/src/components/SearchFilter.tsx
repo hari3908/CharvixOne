@@ -36,14 +36,16 @@ export function SearchFilter({
           },
         }}
       />
-      <Typography
-        variant="caption"
-        aria-live="polite"
-        aria-label={`${visible} matching records out of ${total}`}
-      >
-        {visible} / {total} records
-      </Typography>
-      {actions && <Box className="workspace-filter-actions">{actions}</Box>}
+      <Box className="workspace-filter-summary">
+        <Typography
+          variant="caption"
+          aria-live="polite"
+          aria-label={`${visible} matching records out of ${total}`}
+        >
+          {visible} / {total} records
+        </Typography>
+        {actions && <Box className="workspace-filter-actions">{actions}</Box>}
+      </Box>
     </Box>
   );
 }

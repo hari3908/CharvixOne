@@ -32,7 +32,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TablePagination,
   TableRow,
@@ -41,7 +40,9 @@ import {
   TextField,
   Select,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
+import { ResponsiveTableContainer as TableContainer } from './ResponsiveTableContainer';
 import { WorkspaceDialog as Dialog } from './WorkspaceDialog';
 import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { SearchFilter } from './SearchFilter';
@@ -106,7 +107,13 @@ function localDate() {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-export function PersonalFinanceWorkspace() {
+export function PersonalFinanceWorkspace({
+  activeTab,
+  onActiveTabChange,
+}: {
+  activeTab: number;
+  onActiveTabChange: (tab: number) => void;
+}) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -166,7 +173,6 @@ export function PersonalFinanceWorkspace() {
   const [loanFirstPaymentDate, setLoanFirstPaymentDate] = useState(localDate());
   const [loanProceedsAccountId, setLoanProceedsAccountId] = useState('');
   const [loanPaymentAccountId, setLoanPaymentAccountId] = useState('');
-  const [activeTab, setActiveTab] = useState(0);
   const [transactionPage, setTransactionPage] = useState(0);
   const [budgetPage, setBudgetPage] = useState(0);
   const [transactionFrom, setTransactionFrom] = useState('');
@@ -178,7 +184,12 @@ export function PersonalFinanceWorkspace() {
   const [accountsQuery, setAccountsQuery] = useState('');
   const [goalsQuery, setGoalsQuery] = useState('');
   const [scheduleQuery, setScheduleQuery] = useState('');
-  const rowsPerPage = 6;
+  const isCardLayout = useMediaQuery('(max-width: 766px)');
+  const rowsPerPage = isCardLayout ? 5 : 10;
+  useEffect(() => {
+    setTransactionPage(0);
+    setBudgetPage(0);
+  }, [rowsPerPage]);
   const filteredTransactions = useMemo(
     () => filterRowsByDateRangeAndQuery(transactions, (transaction) => transaction.transactionDate, transactionFrom, transactionTo, transactionQuery),
     [transactions, transactionFrom, transactionTo, transactionQuery],
@@ -458,7 +469,7 @@ export function PersonalFinanceWorkspace() {
       {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
       <Box className="workspace-module-toolbar personal-finance-module-toolbar">
         <Box className="workspace-module-tabs">
-          <Tabs value={activeTab} onChange={(_, value: number) => setActiveTab(value)} variant="scrollable" scrollButtons="auto" aria-label="Personal finance sections" className="personal-finance-tabs">
+          <Tabs value={activeTab} onChange={(_, value: number) => onActiveTabChange(value)} variant="scrollable" scrollButtons="auto" aria-label="Personal finance sections" className="personal-finance-tabs">
             <Tab icon={<AccountBalanceWalletOutlined />} iconPosition="start" label="Dashboard" />
             <Tab icon={<AccountBalanceOutlined />} iconPosition="start" label="Accounts & loans" />
             <Tab icon={<ReceiptLongOutlined />} iconPosition="start" label="Transactions" />
@@ -504,7 +515,7 @@ export function PersonalFinanceWorkspace() {
                   ))}
                   {!accounts.length && <Typography color="text.secondary">Add an account to begin tracking balances.</Typography>}
                 </Stack>
-                {accounts.length > 5 && <Button size="small" startIcon={<ArrowForward />} onClick={() => setActiveTab(1)}>View all accounts</Button>}
+                {accounts.length > 5 && <Button size="small" startIcon={<ArrowForward />} onClick={() => onActiveTabChange(1)}>View all accounts</Button>}
               </Paper>
               <Paper className="personal-finance-panel" elevation={0}>
                 <Typography variant="subtitle1">Recent transactions</Typography>
@@ -519,7 +530,7 @@ export function PersonalFinanceWorkspace() {
                   ))}
                   {!transactions.length && <Typography color="text.secondary">Your recorded transactions will appear here.</Typography>}
                 </Stack>
-                {transactions.length > 5 && <Button size="small" startIcon={<ArrowForward />} onClick={() => setActiveTab(2)}>View all transactions</Button>}
+                {transactions.length > 5 && <Button size="small" startIcon={<ArrowForward />} onClick={() => onActiveTabChange(2)}>View all transactions</Button>}
               </Paper>
             </Box>
           </>
@@ -641,7 +652,7 @@ export function PersonalFinanceWorkspace() {
                 ))}
                 {!filteredTransactions.length && <TableRow><TableCell colSpan={6}>{transactions.length ? 'No transactions match these filters.' : 'No transactions yet.'}</TableCell></TableRow>}</TableBody>
               </Table></TableContainer>
-              <ListPagination count={filteredTransactions.length} page={transactionPage} onPageChange={setTransactionPage} />
+              <ListPagination count={filteredTransactions.length} page={transactionPage} onPageChange={setTransactionPage} rowsPerPage={rowsPerPage} />
             </Paper>
           </>
         )}
@@ -678,7 +689,7 @@ export function PersonalFinanceWorkspace() {
                   {!filteredBudgets.length && <TableRow><TableCell colSpan={5}>{budgets.length ? 'No budgets match these filters.' : 'No monthly budgets yet.'}</TableCell></TableRow>}
                 </TableBody>
               </Table></TableContainer>
-              <ListPagination count={filteredBudgets.length} page={budgetPage} onPageChange={setBudgetPage} />
+              <ListPagination count={filteredBudgets.length} page={budgetPage} onPageChange={setBudgetPage} rowsPerPage={rowsPerPage} />
             </Paper>
             <Paper className="personal-finance-panel" elevation={0}>
               <Box className="personal-panel-heading">
@@ -984,20 +995,21 @@ export function PersonalFinanceWorkspace() {
   );
 }
 
-function ListPagination({ count, page, onPageChange }: {
+function ListPagination({ count, page, onPageChange, rowsPerPage }: {
   count: number;
   page: number;
   onPageChange: (page: number) => void;
+  rowsPerPage: number;
 }) {
-  if (count <= 6) return null;
+  if (count <= rowsPerPage) return null;
   return (
     <TablePagination
       component="div"
       count={count}
       page={page}
       onPageChange={(_, nextPage) => onPageChange(nextPage)}
-      rowsPerPage={6}
-      rowsPerPageOptions={[6]}
+      rowsPerPage={rowsPerPage}
+      rowsPerPageOptions={[rowsPerPage]}
       labelRowsPerPage="Rows per page:"
       getItemAriaLabel={(type) => `Go to ${type} page`}
     />

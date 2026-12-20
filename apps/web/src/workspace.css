@@ -673,7 +673,8 @@ button, input { font: inherit; }
 .accounting-table-panel .MuiTableCell-root { padding: 12px 14px; border-color: #f1ede9; color: #514a43; font-size: 11px; }
 .accounting-table-panel .MuiTableHead-root .MuiTableCell-root { color: #81736b; background: #fffaf6; font-size: 9px; font-weight: 700; letter-spacing: .045em; text-transform: uppercase; }
 .accounting-table-panel .account-code { color: #8d5948; font-family: "DM Sans", sans-serif; font-weight: 650; }
-.account-system-label { margin-left: 8px; padding: 3px 6px; border-radius: 12px; color: #8d5948; background: #fff5f0; font-size: 8px; }
+.account-name-with-system { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.account-system-label { padding: 3px 6px; border-radius: 12px; color: #8d5948; background: #fff5f0; font-size: 8px; white-space: nowrap; }
 .accounting-table-panel .MuiButton-root { color: #a94734; font-size: 10px; }
 .accounting-total-row .MuiTableCell-root { border-top: 1px solid #e8dfd7; color: #332f2b; font-weight: 700; }
 .accounting-total-row svg { vertical-align: middle; margin-right: 4px; }
@@ -802,6 +803,7 @@ button, input { font: inherit; }
   .journal-header-fields .MuiTextField-root:last-child { grid-column: 1 / -1; }
   .landing-footer { padding-right: 20px; padding-left: 20px; }
   .auth-story { display: flex; min-height: 280px; justify-content: flex-start; padding: 35px 36px; }
+  .auth-brand-mobile { display: none; }
   .auth-story-content { width: min(100%, 560px); }
   .story-eyebrow { margin-top: 26px !important; }
   .story-heading { margin-top: 10px !important; font-size: clamp(34px, 6vw, 45px) !important; }
@@ -993,6 +995,7 @@ body {
 .topbar-breadcrumb { min-width: 0; display: flex; align-items: center; gap: 7px; }
 .topbar-module-icon { color: var(--app-accent); font-size: 20px !important; }
 .topbar-page-title { color: #1c2a40; font-size: 16px !important; font-weight: 720 !important; letter-spacing: -.015em !important; }
+.topbar-mobile-breadcrumb { display: none; }
 .topbar-avatar.MuiAvatar-root { color: #a83e2b; background: #fff0e9; }
 .workspace-content { padding-top: 20px; }
 .welcome-row { margin-bottom: 22px; }
@@ -1598,14 +1601,42 @@ body,
 
 @media (max-width: 820px) {
   .workspace-layout { height: 100dvh; padding-bottom: 0; }
-  .workspace-main { height: 100dvh; min-height: 0; grid-template-rows: 62px minmax(0, 1fr); }
-  .workspace-topbar { position: relative; }
+  .workspace-main { height: 100dvh; min-height: 0; grid-template-rows: 88px minmax(0, 1fr); }
+  .workspace-topbar {
+    position: relative;
+    height: 88px;
+    align-items: stretch;
+    justify-content: center;
+    flex-direction: column;
+    gap: 3px;
+    padding: 7px 12px;
+  }
+  .topbar-actions { order: 0; width: 100%; min-height: 34px; justify-content: space-between; }
+  .topbar-breadcrumb { order: 1; width: 100%; min-height: 28px; }
   .workspace-content { padding-bottom: 82px; }
+  .workspace-content > .workspace-module-toolbar { display: none; }
+  .workspace-content .purchases-workspace > .purchases-toolbar,
+  .workspace-content .personal-finance-module-toolbar .workspace-module-tabs,
+  .workspace-content .project-accounting-tabs,
+  .workspace-content .tax-codes-tabs { display: none !important; }
+  .workspace-content .personal-finance-module-toolbar { justify-content: flex-end; }
+  .workspace-content .personal-currency-control { padding-left: 0; border-left: 0; }
   .workspace-content-personal { padding: 16px 20px 82px; }
+  .topbar-page-title { display: none; }
+  .topbar-mobile-breadcrumb {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    color: #1c2a40;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .workspace-topbar [aria-label="Notifications"] { display: none; }
-  .topbar-company-switcher.MuiButtonBase-root { max-width: 148px; gap: 5px; padding: 4px 6px; }
+  .topbar-company-switcher.MuiButtonBase-root { max-width: min(220px, calc(100vw - 72px)); gap: 5px; padding: 4px 6px; }
   .topbar-company-switcher .company-avatar { width: 25px !important; height: 25px !important; flex-basis: 25px; }
-  .topbar-company-details .MuiTypography-body2 { max-width: 78px; }
+  .topbar-company-details .MuiTypography-body2 { max-width: min(145px, calc(100vw - 118px)); }
   .topbar-company-details .MuiTypography-caption { display: none; }
 }
 
@@ -1680,6 +1711,15 @@ body,
 .workspace-search-field { width: min(200px, 100%); min-width: 150px; flex: 0 1 200px; }
 .workspace-search-field .MuiInputBase-root { min-height: 34px; background: #fff; }
 .workspace-search-filter .MuiTypography-caption { margin-left: auto; color: #53627a; font-size: 9px; white-space: nowrap; }
+.workspace-filter-summary {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.workspace-filter-summary > .MuiTypography-caption { margin-left: 0; color: #53627a; font-size: 9px; white-space: nowrap; }
+.workspace-filter-summary .workspace-filter-actions { margin-left: 0; }
 .workspace-filter-actions {
   display: flex;
   flex: 0 0 auto;
@@ -2403,6 +2443,37 @@ body,
   width: 100%;
 }
 .landing-page .landing-dashboard-body { padding: clamp(14px, 2vw, 24px); }
+
+.workspace-content .MuiPaper-root,
+.workspace-content .accounting-card,
+.workspace-content .accounting-metric-card {
+  border: 1px solid var(--app-border);
+  border-radius: 12px !important;
+  box-shadow: 0 4px 14px rgba(28, 48, 82, .045) !important;
+}
+.workspace-content .MuiTableHead-root .MuiTableCell-root,
+.workspace-content thead th {
+  color: #62728b !important;
+  background: #f6f8fc !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+.table-status {
+  display: inline-flex;
+  align-items: center;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.table-status-symbol { display: none; }
+.table-status--success { color: #187653; }
+.table-status--info { color: #3168a8; }
+.table-status--warning { color: #9a6a13; }
+.table-status--danger { color: #ae3b32; }
+.table-status--neutral { color: #64748b; }
 .landing-page .landing-dashboard-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 @media (max-width: 1000px) {
@@ -2444,3 +2515,298 @@ body,
 }
 html:has(.landing-page) { scrollbar-width: none; }
 html:has(.landing-page)::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+@media (max-width: 640px) {
+  .workspace-content .MuiFormControl-root,
+  .workspace-content .MuiTextField-root,
+  .workspace-content .MuiInputBase-root {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .workspace-content .MuiButton-root { max-width: 100%; }
+  .workspace-content .accounting-search { width: 100%; min-width: 0; }
+  .workspace-content-with-module-tabs .accounting-page-heading,
+  .workspace-content-with-module-tabs .welcome-row {
+    display: flex;
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .workspace-content-with-module-tabs .accounting-page-heading > .MuiButton-root,
+  .workspace-content-with-module-tabs .welcome-row > .MuiButton-root {
+    width: 100%;
+    max-width: 100%;
+    justify-self: stretch;
+  }
+  .workspace-content .MuiTabs-root {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    overflow: visible !important;
+  }
+  .workspace-content .MuiTabs-scroller { overflow: visible !important; }
+  .workspace-content .MuiTabs-flexContainer { flex-wrap: wrap; }
+  .workspace-content .MuiTabs-scrollButtons { display: none !important; }
+  .workspace-content .MuiTabs-root .MuiTab-root {
+    min-width: 0 !important;
+    max-width: 100%;
+    flex: 1 1 88px;
+    padding: 7px 8px;
+    white-space: normal;
+  }
+  .workspace-content .payroll-workspace .MuiTabs-flexContainer { flex-wrap: nowrap; }
+  .workspace-content .payroll-workspace .MuiTabs-root .MuiTab-root {
+    min-width: 90px !important;
+    min-height: 48px;
+    flex: 0 0 auto;
+    padding: 6px 16px;
+    font-size: .875rem;
+    white-space: nowrap;
+  }
+  .workspace-content .date-range-filter,
+  .workspace-content .workspace-search-filter {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    align-items: stretch;
+  }
+  .workspace-content .date-range-filter,
+  .workspace-content .workspace-search-filter { flex-wrap: wrap; }
+  .workspace-content .date-range-filter > .MuiFormControl-root,
+  .workspace-content .workspace-search-filter > .MuiFormControl-root {
+    box-sizing: border-box;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    flex: 1 1 100%;
+  }
+  .workspace-content .date-range-filter .date-range-extra-filters {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+  .workspace-content .workspace-filter-actions {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+  .workspace-content .workspace-filter-summary {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+  .workspace-content .workspace-filter-summary > .MuiTypography-caption {
+    width: auto;
+    min-width: 0;
+    flex: 0 1 auto;
+    margin: 0;
+  }
+  .workspace-content .workspace-filter-summary .workspace-filter-actions {
+    width: auto;
+    max-width: 100%;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+  .workspace-content .workspace-filter-actions .MuiButton-root { max-width: 100%; white-space: normal; }
+  .workspace-content .MuiTableContainer-root,
+  .workspace-content .accounting-table-scroll {
+    overflow-x: auto !important;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .workspace-content .MuiTable-root,
+  .workspace-content .accounting-table {
+    width: 100%;
+    min-width: 100% !important;
+    table-layout: auto;
+  }
+  .workspace-content .MuiTableCell-root,
+  .workspace-content .accounting-table th,
+  .workspace-content .accounting-table td {
+    padding: 8px 9px !important;
+    font-size: 10px !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  .workspace-content .MuiTableHead-root .MuiTableCell-root,
+  .workspace-content .accounting-table th {
+    padding: 9px 10px !important;
+    font-size: 10px !important;
+    line-height: 1.35;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .workspace-content .MuiTableCell-root > * {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .workspace-content .MuiTableCell-root .MuiFormControl-root {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .workspace-content .MuiTableCell-root .MuiButton-root {
+    min-width: 0;
+    max-width: 100%;
+    padding-right: 5px;
+    padding-left: 5px;
+    font-size: 9px;
+    white-space: normal;
+  }
+  .workspace-content .MuiTableCell-root .MuiButton-root:has(.MuiButton-startIcon) {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    justify-content: center;
+    padding: 4px !important;
+    font-size: 0 !important;
+  }
+  .workspace-content .MuiTableCell-root .MuiButton-root:has(.MuiButton-startIcon) .MuiButton-startIcon {
+    margin: 0 !important;
+  }
+  .workspace-content .MuiTableCell-root .MuiButton-root:has(.MuiButton-startIcon) .MuiSvgIcon-root {
+    font-size: 17px;
+  }
+  .table-status {
+    width: 23px;
+    height: 23px;
+    justify-content: center;
+    border-radius: 50%;
+    background: currentColor;
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 750;
+  }
+  .table-status-label { display: none; }
+  .table-status-symbol {
+    display: inline;
+    color: #fff;
+    line-height: 1;
+  }
+  .table-status--success { background: #e5f4ed; color: #187653; }
+  .table-status--info { background: #e9f1fb; color: #3168a8; }
+  .table-status--warning { background: #fbf2df; color: #9a6a13; }
+  .table-status--danger { background: #fae9e7; color: #ae3b32; }
+  .table-status--neutral { background: #edf0f4; color: #64748b; }
+}
+
+@media (max-width: 766px) {
+  .workspace-content .responsive-table-container {
+    width: 100%;
+    overflow: visible !important;
+    container-name: responsive-table;
+    container-type: inline-size;
+  }
+  .workspace-content .responsive-table-container .MuiTable-root {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto;
+  }
+  .workspace-content .responsive-table-container .MuiTableHead-root {
+    display: none !important;
+  }
+  .workspace-content .responsive-table-container .MuiTableBody-root {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 12px;
+  }
+  .workspace-content .responsive-table-container .MuiTableBody-root > .MuiTableRow-root {
+    display: flex !important;
+    min-width: 0;
+    flex-direction: column;
+    padding: 8px 11px;
+    border: 1px solid #e5e9f0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgb(34 47 67 / 6%);
+  }
+
+  @container responsive-table (max-width: 380px) {
+    .workspace-content .responsive-table-container .MuiTableBody-root {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .workspace-content .responsive-table-container .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root {
+    display: grid !important;
+    grid-template-columns: 100px minmax(0, 1fr) !important;
+    align-items: start;
+    gap: 8px;
+    min-width: 0;
+    padding: 6px 0 !important;
+    border: 0 !important;
+    color: #34435a;
+    font-size: 11px !important;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  .workspace-content .responsive-table-container .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root::before {
+    content: attr(data-label);
+    color: #7a8799;
+    font-size: 10px;
+    font-weight: 650;
+    line-height: 1.4;
+  }
+  .workspace-content .responsive-table-container .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root[data-label=""] {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .workspace-content .responsive-table-container .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root[data-label=""]::before {
+    content: none;
+  }
+  .workspace-content .responsive-table-container .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root[colspan] {
+    display: block !important;
+    color: #59677a;
+    font-weight: 600;
+  }
+  .workspace-content .responsive-table-container .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root[data-label^="Action"] {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .workspace-content .responsive-table-container .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root[data-label^="Action"]::before {
+    content: none;
+  }
+  .workspace-content .responsive-table-container .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root[data-label^="Action"] .MuiButton-root:has(.MuiButton-startIcon) {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    justify-content: center;
+    padding: 4px !important;
+    font-size: 0 !important;
+  }
+  .workspace-content .responsive-table-container .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root[data-label^="Action"] .MuiButton-startIcon {
+    margin: 0 !important;
+  }
+  .workspace-content .responsive-table-container .MuiTableBody-root > .MuiTableRow-root > .MuiTableCell-root[data-label^="Action"] .MuiButton-root:has(.MuiButton-startIcon) .MuiSvgIcon-root {
+    font-size: 18px;
+  }
+  .workspace-content .responsive-table-container .table-status {
+    width: auto;
+    height: auto;
+    justify-self: start;
+    padding: 0;
+    border-radius: 0;
+    background: transparent !important;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .workspace-content .responsive-table-container .table-status-label { display: inline; }
+  .workspace-content .responsive-table-container .table-status-symbol { display: none; }
+  .workspace-content .responsive-table-container .MuiTableCell-root > * {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}

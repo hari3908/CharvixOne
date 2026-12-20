@@ -13,7 +13,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   Tab,
@@ -21,10 +20,12 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { ResponsiveTableContainer as TableContainer } from './ResponsiveTableContainer';
 import { WorkspaceDialog as Dialog } from './WorkspaceDialog';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { SearchFilter } from './SearchFilter';
+import { TableStatus } from './TableStatus';
 
 type Supplier = {
   id: string;
@@ -109,7 +110,7 @@ type InventoryItem = {
   inventoryValue: number;
 };
 type Warehouse = { id: string; code: string; name: string; active: boolean };
-type Page = 'bills' | 'suppliers' | 'payables' | 'orders' | 'returns';
+export type PurchasesPage = 'bills' | 'suppliers' | 'payables' | 'orders' | 'returns';
 
 function localDate() {
   const date = new Date();
@@ -146,11 +147,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export function PurchasesWorkspace({
   companyId,
   currencyCode,
+  page,
+  onPageChange,
 }: {
   companyId: string;
   currencyCode: string;
+  page: PurchasesPage;
+  onPageChange: (page: PurchasesPage) => void;
 }) {
-  const [page, setPage] = useState<Page>('bills');
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [bills, setBills] = useState<PurchaseBill[]>([]);
   const [payables, setPayables] = useState<Payable[]>([]);
@@ -443,7 +447,7 @@ export function PurchasesWorkspace({
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {notice && <Alert severity="success" onClose={() => setNotice('')} sx={{ mb: 2 }}>{notice}</Alert>}
       <Box className="workspace-module-toolbar purchases-toolbar">
-        <Tabs value={page} onChange={(_, value: Page) => setPage(value)}
+        <Tabs value={page} onChange={(_, value: PurchasesPage) => onPageChange(value)}
           className="purchases-tabs workspace-module-tabs" variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile
           aria-label="Purchases views">
           <Tab id="purchases-tab-bills" aria-controls="purchases-tabpanel" value="bills" label="Bills" />
@@ -487,7 +491,7 @@ export function PurchasesWorkspace({
                 {supplierPage.visibleRows.map((supplier) => (
                   <TableRow key={supplier.id}>
                     <TableCell>{supplier.name}</TableCell><TableCell>{supplier.email || '—'}</TableCell>
-                    <TableCell>{supplier.phone || '—'}</TableCell><TableCell>{supplier.active ? 'Active' : 'Inactive'}</TableCell>
+                    <TableCell>{supplier.phone || '—'}</TableCell><TableCell><TableStatus status={supplier.active ? 'ACTIVE' : 'INACTIVE'} /></TableCell>
                   </TableRow>
                 ))}
                 {!filteredSuppliers.length && <TableRow><TableCell colSpan={4}>{suppliers.length ? 'No suppliers match your search.' : 'No suppliers yet.'}</TableCell></TableRow>}
@@ -503,11 +507,14 @@ export function PurchasesWorkspace({
                   <TableRow key={order.id}>
                     <TableCell>{order.orderNumber}</TableCell><TableCell>{order.supplierName}</TableCell>
                     <TableCell>{order.orderedOn}</TableCell><TableCell>{order.expectedOn}</TableCell>
-                    <TableCell>{order.billNumber ? `Billed · ${order.billNumber}` : order.status}</TableCell>
+                    <TableCell><TableStatus
+                      status={order.billNumber ? 'BILLED' : order.status}
+                      label={order.billNumber ? `Billed · ${order.billNumber}` : order.status}
+                    /></TableCell>
                     <TableCell align="right">{formatMoney(order.total)}</TableCell>
                     <TableCell align="right">{order.status === 'OPEN' && <Button size="small" startIcon={<DescriptionOutlined />} onClick={() => {
                       setBillForm((current) => ({ ...current, supplierId: order.supplierId, purchaseOrderId: order.id }));
-                      setPage('bills');
+                      onPageChange('bills');
                       setBillDialog(true);
                     }}>Create bill</Button>}</TableCell>
                   </TableRow>
@@ -556,7 +563,7 @@ export function PurchasesWorkspace({
                   <TableRow key={bill.id}>
                     <TableCell>{bill.billNumber}</TableCell><TableCell>{bill.supplierName}</TableCell>
                     <TableCell>{bill.supplierReference || '—'}</TableCell><TableCell>{bill.issueDate}</TableCell>
-                    <TableCell>{bill.status}</TableCell><TableCell align="right">{formatMoney(bill.total)}</TableCell>
+                    <TableCell><TableStatus status={bill.status} /></TableCell><TableCell align="right">{formatMoney(bill.total)}</TableCell>
                     <TableCell align="right">{formatMoney(bill.balanceDue)}</TableCell>
                     <TableCell align="right">
                       {bill.balanceDue > 0 && <Button size="small" startIcon={<PaymentsOutlined />} onClick={() => {

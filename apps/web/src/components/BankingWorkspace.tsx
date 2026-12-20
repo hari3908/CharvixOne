@@ -13,12 +13,12 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   TextField,
   Typography,
 } from '@mui/material';
+import { ResponsiveTableContainer as TableContainer } from './ResponsiveTableContainer';
 import { WorkspaceDialog as Dialog } from './WorkspaceDialog';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';

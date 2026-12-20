@@ -26,16 +26,17 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   TextField,
   Typography,
 } from '@mui/material';
+import { ResponsiveTableContainer as TableContainer } from './ResponsiveTableContainer';
 import { WorkspaceDialog as Dialog } from './WorkspaceDialog';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRange, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { SearchFilter } from './SearchFilter';
+import { TableStatus } from './TableStatus';
 
 export type SalesSection = 'customers' | 'invoices' | 'receivables' | 'quotes' | 'recurring' | 'advances';
 
@@ -423,7 +424,7 @@ export function SalesWorkspace({
                     <TableCell>{customer.name}</TableCell>
                     <TableCell>{customer.email || '—'}</TableCell>
                     <TableCell>{customer.phone || '—'}</TableCell>
-                    <TableCell>{customer.active ? 'Active' : 'Inactive'}</TableCell>
+                    <TableCell><TableStatus status={customer.active ? 'ACTIVE' : 'INACTIVE'} /></TableCell>
                   </TableRow>
                 ))}
                 {!filteredCustomers.length && <TableRow><TableCell colSpan={4}>{customers.length ? 'No customers match this search.' : 'No customers yet. Add a customer to start invoicing.'}</TableCell></TableRow>}
@@ -444,7 +445,7 @@ export function SalesWorkspace({
                     <TableCell>{invoice.customerName}</TableCell>
                     <TableCell>{invoice.issueDate}</TableCell>
                     <TableCell>{invoice.dueDate}</TableCell>
-                    <TableCell>{invoice.status.toLowerCase()}</TableCell>
+                    <TableCell><TableStatus status={invoice.status} /></TableCell>
                     <TableCell align="right">{money(invoice.total)}</TableCell>
                     <TableCell align="right">{money(invoice.balanceDue)}</TableCell>
                     <TableCell>
@@ -478,7 +479,7 @@ export function SalesWorkspace({
                     <TableCell>{quote.customerName}</TableCell>
                     <TableCell>{quote.issuedOn}</TableCell>
                     <TableCell>{quote.expiresOn}</TableCell>
-                    <TableCell>{quote.status.toLowerCase()}</TableCell>
+                    <TableCell><TableStatus status={quote.status} /></TableCell>
                     <TableCell align="right">{money(quote.total)}</TableCell>
                     <TableCell>
                       {quote.status === 'DRAFT' && <Button size="small" startIcon={<SendOutlined />} onClick={() => void updateQuoteStatus(quote, 'SENT')}>Mark sent</Button>}
@@ -507,7 +508,7 @@ export function SalesWorkspace({
                     <TableCell>{recurring.customerName}</TableCell>
                     <TableCell>{recurring.nextIssueOn}</TableCell>
                     <TableCell>{recurring.intervalMonths === 1 ? 'Monthly' : `Every ${recurring.intervalMonths} months`}</TableCell>
-                    <TableCell>{recurring.active ? 'Active' : 'Paused'}</TableCell>
+                    <TableCell><TableStatus status={recurring.active ? 'ACTIVE' : 'PAUSED'} /></TableCell>
                     <TableCell>
                       {recurring.active && <Button size="small" startIcon={<ReceiptLongOutlined />} onClick={() => void issueRecurring(recurring)}>Issue now</Button>}
                       <Button size="small" startIcon={recurring.active ? <PauseCircleOutlined /> : <PlayArrowOutlined />} onClick={() => void setRecurringActive(recurring, !recurring.active)}>
@@ -555,7 +556,7 @@ export function SalesWorkspace({
                     <TableCell>{item.customerName}</TableCell>
                     <TableCell>{item.issueDate}</TableCell>
                     <TableCell>{item.dueDate}</TableCell>
-                    <TableCell>{item.status.toLowerCase()}</TableCell>
+                    <TableCell><TableStatus status={item.status} /></TableCell>
                     <TableCell align="right">{money(item.total)}</TableCell>
                     <TableCell align="right">{money(item.amountPaid)}</TableCell>
                     <TableCell align="right">{money(item.balanceDue)}</TableCell>

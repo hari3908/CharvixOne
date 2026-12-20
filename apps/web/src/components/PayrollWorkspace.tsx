@@ -15,16 +15,17 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   TextField,
   Typography,
 } from '@mui/material';
+import { ResponsiveTableContainer as TableContainer } from './ResponsiveTableContainer';
 import { WorkspaceDialog as Dialog } from './WorkspaceDialog';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { SearchFilter } from './SearchFilter';
+import { TableStatus } from './TableStatus';
 
 type Account = { id: string; code: string; name: string; accountType: string; cashBank: boolean; active: boolean };
 type CostCentre = { id: string; code: string; name: string; active: boolean };
@@ -282,7 +283,7 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
             <TableCell align="right">{formatMoney.format(run.grossTotal)}</TableCell>
             <TableCell align="right">{formatMoney.format(run.deductionTotal)}</TableCell>
             <TableCell align="right"><strong>{formatMoney.format(run.netTotal)}</strong></TableCell>
-            <TableCell>{run.status.toLowerCase()}</TableCell>
+            <TableCell><TableStatus status={run.status} /></TableCell>
             <TableCell>{run.status === 'UNPAID' && <Button size="small" startIcon={<PaidOutlined />}
               onClick={() => { setSelectedRun(run); setPaymentDate(localDate()); setDialog('pay'); }}>Pay</Button>}</TableCell>
           </TableRow>)}</TableBody></Table></TableContainer> :
@@ -305,7 +306,7 @@ export function PayrollWorkspace({ companyId, currencyCode }: { companyId: strin
             <TableCell>{employee.code}</TableCell><TableCell>{employee.name}</TableCell>
             <TableCell>{employee.costCentreCode ? `${employee.costCentreCode} · ${employee.costCentreName}` : '—'}</TableCell>
             <TableCell align="right">{formatMoney.format(employee.monthlyGrossPay)}</TableCell>
-            <TableCell>{employee.active ? 'active' : 'inactive'}</TableCell>
+            <TableCell><TableStatus status={employee.active ? 'ACTIVE' : 'INACTIVE'} /></TableCell>
           </TableRow>)}
             {!filteredEmployees.length && <TableRow><TableCell colSpan={5}>{employees.length ? 'No employees match your search.' : 'No employees yet.'}</TableCell></TableRow>}
           </TableBody></Table></TableContainer>

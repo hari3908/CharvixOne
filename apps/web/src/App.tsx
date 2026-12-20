@@ -60,6 +60,8 @@ import {
 } from '@mui/material';
 import type { AccountingSection, CashFlowReport, TrialBalanceRow } from './components/AccountingCore';
 import type { SalesSection } from './components/SalesWorkspace';
+import type { PurchasesPage } from './components/PurchasesWorkspace';
+import type { TaxPage } from './components/TaxCodesWorkspace';
 
 const AccountingCore = lazy(() => import('./components/AccountingCore').then((module) => ({ default: module.AccountingCore })));
 const SalesWorkspace = lazy(() => import('./components/SalesWorkspace').then((module) => ({ default: module.SalesWorkspace })));
@@ -148,6 +150,7 @@ function AuthenticationGate() {
       credentials: 'include',
     });
     if (!response.ok) throw new Error('Sign out could not be completed. Please try again.');
+    setAuthMode(null);
     setUser(null);
   }
 
@@ -814,6 +817,30 @@ const navigationGroups = [
   { title: 'Personal', icon: AccountBalanceWalletOutlined, defaultSection: 'personalFinance' as const, sections: ['personalFinance'] as const },
 ];
 
+const purchaseViews = [
+  { page: 'bills', title: 'Bills', icon: DescriptionOutlined },
+  { page: 'suppliers', title: 'Suppliers', icon: GroupsOutlined },
+  { page: 'payables', title: 'Payables', icon: PaymentsOutlined },
+  { page: 'orders', title: 'Orders', icon: ShoppingCartOutlined },
+  { page: 'returns', title: 'Returns', icon: Inventory2Outlined },
+] as const satisfies readonly { page: PurchasesPage; title: string; icon: typeof DescriptionOutlined }[];
+const personalFinanceViews = [
+  { tab: 0, title: 'Dashboard', icon: DashboardOutlined },
+  { tab: 1, title: 'Accounts & loans', icon: AccountBalanceOutlined },
+  { tab: 2, title: 'Transactions', icon: ReceiptLongOutlined },
+  { tab: 3, title: 'Budgets & goals', icon: AssessmentOutlined },
+  { tab: 4, title: 'Schedules & reminders', icon: CalendarMonthOutlined },
+] as const;
+const projectAccountingViews = [
+  { tab: 0, title: 'Allocation report', icon: AssessmentOutlined },
+  { tab: 1, title: 'Projects', icon: AccountTreeOutlined },
+  { tab: 2, title: 'Cost centres', icon: GroupsOutlined },
+] as const;
+const taxCodeViews = [
+  { page: 'codes', title: 'Tax codes', icon: PercentOutlined },
+  { page: 'register', title: 'Tax register', icon: AssessmentOutlined },
+] as const satisfies readonly { page: TaxPage; title: string; icon: typeof AssessmentOutlined }[];
+
 type WorkspaceSection = AccountingSection | SalesSection | 'purchases' | 'inventory' | 'budgets' | 'fixedAssets' | 'projectAccounting' | 'payroll' | 'personalFinance' | 'banking' | 'taxCodes' | 'settings';
 type MobileMenuGroup = 'accounting' | 'sales' | 'purchases' | 'modules';
 
@@ -843,6 +870,10 @@ function Workspace({
   const [logoutError, setLogoutError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
   const [activeSection, setActiveSection] = useState<WorkspaceSection>('overview');
+  const [purchasePage, setPurchasePage] = useState<PurchasesPage>('bills');
+  const [personalFinanceTab, setPersonalFinanceTab] = useState(0);
+  const [projectAccountingTab, setProjectAccountingTab] = useState(0);
+  const [taxCodesPage, setTaxCodesPage] = useState<TaxPage>('codes');
   const workspaceContentRef = useRef<HTMLDivElement>(null);
   const [mobileMenu, setMobileMenu] = useState<{
     group: MobileMenuGroup;
@@ -1003,8 +1034,32 @@ function Workspace({
   const activeNavigationGroup = navigationGroups.find(
     (group) => group.sections.some((section) => section === activeSection),
   ) ?? (activeSection === 'ledger' ? navigationGroups[0] : null);
+  const activeNavigationItem = navigation.find((item) => item.section === activeSection);
   const activeHeaderTitle = activeNavigationGroup?.title
     ?? (activeSection === 'overview' ? 'Dashboard' : 'Settings');
+  const activeMobilePageTitle = activeNavigationItem?.title
+    ?? (activeSection === 'ledger' ? 'Ledger' : activeHeaderTitle);
+  const activeMobileSubview = activeSection === 'purchases'
+    ? purchaseViews.find((view) => view.page === purchasePage)?.title
+    : activeSection === 'personalFinance'
+      ? personalFinanceViews.find((view) => view.tab === personalFinanceTab)?.title
+      : activeSection === 'projectAccounting'
+        ? projectAccountingViews.find((view) => view.tab === projectAccountingTab)?.title
+        : activeSection === 'taxCodes'
+          ? taxCodeViews.find((view) => view.page === taxCodesPage)?.title
+          : undefined;
+  const activeMobileSubviewGroup = activeSection === 'personalFinance'
+    ? 'Personal'
+    : activeSection === 'projectAccounting'
+      ? 'Operations'
+      : activeSection === 'taxCodes'
+        ? 'Cash & tax'
+        : 'Purchases';
+  const mobileHeaderTitle = activeMobileSubview
+    ? `${activeMobileSubviewGroup} > ${activeMobileSubview}`
+    : activeNavigationGroup && activeNavigationGroup.sections.length > 1
+      ? `${activeNavigationGroup.title === 'Sales & Receivables' ? 'Sales' : activeNavigationGroup.title} > ${activeMobilePageTitle}`
+      : activeMobilePageTitle;
   const ActiveHeaderIcon = activeNavigationGroup?.icon
     ?? (activeSection === 'overview' ? DashboardOutlined : SettingsOutlined);
   const activeTabSection = activeNavigationGroup?.sections.find(
@@ -1070,8 +1125,9 @@ function Workspace({
           <Box className="topbar-breadcrumb" aria-label="Current module">
             <ActiveHeaderIcon className="topbar-module-icon" fontSize="small" />
             <Typography className="topbar-page-title">{activeHeaderTitle}</Typography>
+            <Typography className="topbar-mobile-breadcrumb">{mobileHeaderTitle}</Typography>
           </Box>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Stack className="topbar-actions" direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <Box className="topbar-date"><CalendarMonthOutlined fontSize="small" /> {new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</Box>
             <IconButton aria-label="Notifications" disabled><NotificationsNoneOutlined /></IconButton>
             <ButtonBase
@@ -1286,7 +1342,10 @@ function Workspace({
           </Box>
             </>
           ) : activeSection === 'personalFinance' ? (
-            <PersonalFinanceWorkspace />
+            <PersonalFinanceWorkspace
+              activeTab={personalFinanceTab}
+              onActiveTabChange={setPersonalFinanceTab}
+            />
           ) : activeSection === 'settings' ? (
             <SettingsWorkspace
               company={company}
@@ -1300,13 +1359,20 @@ function Workspace({
               : <CompanyRequiredState title="Banking" onSetup={onSetup} />
           ) : activeSection === 'taxCodes' ? (
             company
-              ? <TaxCodesWorkspace companyId={company.id} currencyCode={company.currencyCode} />
+              ? <TaxCodesWorkspace
+                  companyId={company.id}
+                  currencyCode={company.currencyCode}
+                  page={taxCodesPage}
+                  onPageChange={setTaxCodesPage}
+                />
               : <CompanyRequiredState title="Tax codes" onSetup={onSetup} />
           ) : company ? (
             activeSection === 'purchases' ? (
               <PurchasesWorkspace
                 companyId={company.id}
                 currencyCode={company.currencyCode}
+                page={purchasePage}
+                onPageChange={setPurchasePage}
               />
             ) : activeSection === 'inventory' ? (
               <InventoryWorkspace companyId={company.id} currencyCode={company.currencyCode} />
@@ -1315,7 +1381,12 @@ function Workspace({
             ) : activeSection === 'fixedAssets' ? (
               <FixedAssetsWorkspace companyId={company.id} currencyCode={company.currencyCode} />
             ) : activeSection === 'projectAccounting' ? (
-              <ProjectAccountingWorkspace companyId={company.id} currencyCode={company.currencyCode} />
+              <ProjectAccountingWorkspace
+                companyId={company.id}
+                currencyCode={company.currencyCode}
+                tab={projectAccountingTab}
+                onTabChange={setProjectAccountingTab}
+              />
             ) : activeSection === 'payroll' ? (
               <PayrollWorkspace companyId={company.id} currencyCode={company.currencyCode} />
             ) : isSalesSection(activeSection) ? (
@@ -1361,19 +1432,100 @@ function Workspace({
         transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         slotProps={{ paper: { sx: { maxHeight: 'min(70vh, 560px)', width: 'min(292px, calc(100vw - 24px))' } } }}
       >
-        {(mobileMenu?.group === 'modules'
+        {mobileMenu?.group === 'purchases' && (
+          <Box className="mobile-nav-menu-group">
+            <Typography className="mobile-nav-menu-heading">Purchases</Typography>
+            {purchaseViews.map((item) => {
+              const Icon = item.icon;
+              return (
+                <MenuItem
+                  key={item.page}
+                  selected={activeSection === 'purchases' && purchasePage === item.page}
+                  onClick={() => {
+                    setPurchasePage(item.page);
+                    setActiveSection('purchases');
+                    workspaceContentRef.current?.scrollTo({ top: 0 });
+                    setMobileMenu(null);
+                  }}
+                >
+                  <Box className="mobile-nav-menu-icon"><Icon fontSize="small" /></Box>
+                  <span>{item.title}</span>
+                </MenuItem>
+              );
+            })}
+          </Box>
+        )}
+        {mobileMenu?.group !== 'purchases' && (mobileMenu?.group === 'modules'
           ? navigationGroups.filter((group) => group.title !== 'Accounting' && group.title !== 'Sales & Receivables' && group.title !== 'Purchases')
           : navigationGroups.filter((group) => group.title === (
             mobileMenu?.group === 'sales'
               ? 'Sales & Receivables'
-              : mobileMenu?.group === 'purchases'
-                ? 'Purchases'
-                : 'Accounting'
+              : 'Accounting'
           ))
         ).map((group) => (
           <Box key={group.title} className="mobile-nav-menu-group">
             <Typography className="mobile-nav-menu-heading">{group.title}</Typography>
             {group.sections.map((section) => {
+              if (section === 'personalFinance') {
+                return personalFinanceViews.map((view) => {
+                  const Icon = view.icon;
+                  return (
+                    <MenuItem
+                      key={`personal-${view.tab}`}
+                      selected={activeSection === 'personalFinance' && personalFinanceTab === view.tab}
+                      onClick={() => {
+                        setPersonalFinanceTab(view.tab);
+                        setActiveSection('personalFinance');
+                        workspaceContentRef.current?.scrollTo({ top: 0 });
+                        setMobileMenu(null);
+                      }}
+                    >
+                      <Box className="mobile-nav-menu-icon"><Icon fontSize="small" /></Box>
+                      <span>{view.title}</span>
+                    </MenuItem>
+                  );
+                });
+              }
+              if (section === 'projectAccounting') {
+                return projectAccountingViews.map((view) => {
+                  const Icon = view.icon;
+                  return (
+                    <MenuItem
+                      key={`project-${view.tab}`}
+                      selected={activeSection === 'projectAccounting' && projectAccountingTab === view.tab}
+                      onClick={() => {
+                        setProjectAccountingTab(view.tab);
+                        setActiveSection('projectAccounting');
+                        workspaceContentRef.current?.scrollTo({ top: 0 });
+                        setMobileMenu(null);
+                      }}
+                    >
+                      <Box className="mobile-nav-menu-icon"><Icon fontSize="small" /></Box>
+                      <span>{view.title}</span>
+                    </MenuItem>
+                  );
+                });
+              }
+              if (section === 'taxCodes') {
+                return taxCodeViews.map((view) => {
+                  const Icon = view.icon;
+                  return (
+                    <MenuItem
+                      key={`tax-${view.page}`}
+                      selected={activeSection === 'taxCodes' && taxCodesPage === view.page}
+                      onClick={() => {
+                        setTaxCodesPage(view.page);
+                        setActiveSection('taxCodes');
+                        workspaceContentRef.current?.scrollTo({ top: 0 });
+                        setMobileMenu(null);
+                      }}
+                    >
+                      <Box className="mobile-nav-menu-icon"><Icon fontSize="small" /></Box>
+                      <span>{view.title}</span>
+                    </MenuItem>
+                  );
+                });
+              }
               const item = navigation.find((entry) => entry.section === section);
               if (!item) return null;
               const Icon = item.icon;

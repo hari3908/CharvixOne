@@ -22,17 +22,18 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   TextField,
   Typography,
 } from '@mui/material';
+import { ResponsiveTableContainer as TableContainer } from './ResponsiveTableContainer';
 import { WorkspaceDialog as Dialog } from './WorkspaceDialog';
 import { usePaginatedRows } from './usePaginatedRows';
 import { DateRangeFilter, filterRowsByDateRangeAndQuery } from './DateRangeFilter';
 import { WorkspaceActions } from './WorkspaceActions';
 import { SearchFilter } from './SearchFilter';
+import { TableStatus } from './TableStatus';
 
 export type AccountingSection =
   | 'overview'
@@ -348,10 +349,15 @@ export function AccountingCore({
                 {accountsPage.visibleRows.map((account) => (
                   <TableRow key={account.id} hover>
                     <TableCell className="account-code">{account.code}</TableCell>
-                    <TableCell>{account.name}{account.system && <span className="account-system-label">Default</span>}</TableCell>
+                    <TableCell>
+                      <span className="account-name-with-system">
+                        {account.name}
+                        {account.system && <span className="account-system-label">Default</span>}
+                      </span>
+                    </TableCell>
                     <TableCell>{account.accountType}</TableCell>
                     <TableCell>{account.normalBalance.toLowerCase()}</TableCell>
-                    <TableCell>{account.active ? 'Active' : 'Inactive'}</TableCell>
+                    <TableCell><TableStatus status={account.active ? 'ACTIVE' : 'INACTIVE'} /></TableCell>
                     <TableCell align="right"><Button size="small" startIcon={<VisibilityOutlined />} onClick={() => onOpenLedger(account.id)}>View</Button></TableCell>
                   </TableRow>
                 ))}
@@ -378,7 +384,7 @@ export function AccountingCore({
                   <TableRow key={journal.id}>
                     <TableCell>{journal.entryDate}</TableCell><TableCell className="account-code">{journal.reference}</TableCell>
                     <TableCell>{journal.description}</TableCell>
-                    <TableCell>{journal.entryKind === 'YEAR_CLOSE' ? 'Year close' : journal.reversal ? 'Reversal' : journal.reversed ? 'Reversed' : 'Posted'}</TableCell>
+                    <TableCell><TableStatus status={journal.entryKind === 'YEAR_CLOSE' ? 'YEAR_CLOSE' : journal.reversal ? 'REVERSAL' : journal.reversed ? 'REVERSED' : 'POSTED'} /></TableCell>
                     <TableCell align="right">{money(journal.amount, currencyCode)}</TableCell>
                     <TableCell align="right">{journal.lineCount}</TableCell>
                     <TableCell align="right">

@@ -15,15 +15,16 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   TextField,
   Typography,
 } from '@mui/material';
+import { ResponsiveTableContainer as TableContainer } from './ResponsiveTableContainer';
 import { WorkspaceDialog as Dialog } from './WorkspaceDialog';
 import { usePaginatedRows } from './usePaginatedRows';
 import { SearchFilter } from './SearchFilter';
+import { TableStatus } from './TableStatus';
 
 type CostCentre = { id: string; code: string; name: string; active: boolean };
 type Project = {
@@ -77,9 +78,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export function ProjectAccountingWorkspace({
   companyId,
   currencyCode,
+  tab,
+  onTabChange,
 }: {
   companyId: string;
   currencyCode: string;
+  tab: number;
+  onTabChange: (tab: number) => void;
 }) {
   const [centres, setCentres] = useState<CostCentre[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -87,7 +92,6 @@ export function ProjectAccountingWorkspace({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [tab, setTab] = useState(0);
   const [query, setQuery] = useState('');
   const [dialog, setDialog] = useState<'centre' | 'project' | null>(null);
   const [code, setCode] = useState('');
@@ -201,7 +205,7 @@ export function ProjectAccountingWorkspace({
       {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
 
       <Paper className="project-accounting-panel" elevation={0}>
-        <Tabs value={tab} onChange={(_, value: number) => setTab(value)} aria-label="Project accounting views">
+        <Tabs className="project-accounting-tabs" value={tab} onChange={(_, value: number) => onTabChange(value)} aria-label="Project accounting views">
           <Tab label={`Allocation report (${allocations.length})`} />
           <Tab label={`Projects (${projects.length})`} />
           <Tab label={`Cost centres (${centres.length})`} />
@@ -263,7 +267,7 @@ export function ProjectAccountingWorkspace({
             <TableCell>{project.code}</TableCell><TableCell>{project.name}</TableCell>
             <TableCell>{project.costCentreCode ? `${project.costCentreCode} · ${project.costCentreName}` : '—'}</TableCell>
             <TableCell>{project.startsOn ?? '—'}</TableCell><TableCell>{project.endsOn ?? '—'}</TableCell>
-            <TableCell>{project.status.toLowerCase()}</TableCell>
+            <TableCell><TableStatus status={project.status} /></TableCell>
           </TableRow>
         ))}
             {!filteredProjects.length && <TableRow><TableCell colSpan={6}>No projects match your search.</TableCell></TableRow>}
@@ -272,7 +276,7 @@ export function ProjectAccountingWorkspace({
           <TableCell>Code</TableCell><TableCell>Name</TableCell><TableCell>Status</TableCell>
         </TableRow></TableHead><TableBody>{centresPage.visibleRows.map((centre) => (
           <TableRow key={centre.id}><TableCell>{centre.code}</TableCell><TableCell>{centre.name}</TableCell>
-            <TableCell>{centre.active ? 'active' : 'inactive'}</TableCell></TableRow>
+            <TableCell><TableStatus status={centre.active ? 'ACTIVE' : 'INACTIVE'} /></TableCell></TableRow>
         ))}
           {!filteredCentres.length && <TableRow><TableCell colSpan={3}>No cost centres match your search.</TableCell></TableRow>}
         </TableBody></Table></TableContainer>{centresPage.pagination}</>}

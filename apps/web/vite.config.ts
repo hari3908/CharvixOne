@@ -1,6 +1,14 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+const apiProxyOrigin = process.env.API_PROXY_ORIGIN ?? 'http://localhost:5174';
+
+function configureApiProxy(proxy: import('http-proxy').Server) {
+  proxy.on('proxyReq', (proxyRequest) => {
+    proxyRequest.setHeader('origin', apiProxyOrigin);
+  });
+}
+
 export default defineConfig({
   plugins: [react()],
   server: {
@@ -8,8 +16,8 @@ export default defineConfig({
     port: 5174,
     strictPort: true,
     proxy: {
-      '/v1': 'http://127.0.0.1:3000',
-      '/health': 'http://127.0.0.1:3000',
+      '/v1': { target: 'http://127.0.0.1:3000', configure: configureApiProxy },
+      '/health': { target: 'http://127.0.0.1:3000', configure: configureApiProxy },
     },
   },
   build: {
