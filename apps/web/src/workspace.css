@@ -513,7 +513,7 @@ button, input { font: inherit; }
 }
 
 :root {
-  font-family: "DM Sans", "Segoe UI", Arial, sans-serif;
+  font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
   color: #24231f;
   background: #fff;
 }
@@ -672,7 +672,7 @@ button, input { font: inherit; }
 .accounting-table-panel .MuiTable-root { min-width: 650px; }
 .accounting-table-panel .MuiTableCell-root { padding: 12px 14px; border-color: #f1ede9; color: #514a43; font-size: 11px; }
 .accounting-table-panel .MuiTableHead-root .MuiTableCell-root { color: #81736b; background: #fffaf6; font-size: 9px; font-weight: 700; letter-spacing: .045em; text-transform: uppercase; }
-.accounting-table-panel .account-code { color: #8d5948; font-family: "DM Sans", sans-serif; font-weight: 650; }
+.accounting-table-panel .account-code { color: #8d5948; font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif; font-weight: 650; }
 .account-name-with-system { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .account-system-label { padding: 3px 6px; border-radius: 12px; color: #8d5948; background: #fff5f0; font-size: 8px; white-space: nowrap; }
 .accounting-table-panel .MuiButton-root { color: #a94734; font-size: 10px; }
@@ -694,7 +694,7 @@ button, input { font: inherit; }
 .sales-table-panel .MuiTable-root { min-width: 760px; }
 .sales-table-panel .MuiTableCell-root { padding: 12px 14px; border-color: #f1ede9; color: #514a43; font-size: 11px; }
 .sales-table-panel .MuiTableHead-root .MuiTableCell-root { color: #81736b; background: #fffaf6; font-size: 9px; font-weight: 700; letter-spacing: .045em; text-transform: uppercase; }
-.sales-table-panel .account-code { color: #8d5948; font-family: "DM Sans", sans-serif; font-weight: 650; }
+.sales-table-panel .account-code { color: #8d5948; font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif; font-weight: 650; }
 .sales-table-panel .MuiButton-root { color: #a94734; font-size: 10px; white-space: nowrap; }
 .sales-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .journal-header-fields { display: grid; grid-template-columns: .8fr .9fr 1.4fr; gap: 10px; }
@@ -1844,7 +1844,7 @@ body,
 }
 .landing-page .landing-hero-copy h1 {
   color: #302833;
-  font-family: "DM Sans", "Segoe UI", Arial, sans-serif;
+  font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
   font-weight: 720;
 }
 .landing-page .landing-hero-copy h1 span,

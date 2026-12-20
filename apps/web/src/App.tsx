@@ -119,7 +119,6 @@ export default function App() {
 
 function AuthenticationGate() {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [checkingSession, setCheckingSession] = useState(true);
   const [serviceUnavailable, setServiceUnavailable] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
 
@@ -137,9 +136,6 @@ function AuthenticationGate() {
       })
       .catch((error: unknown) => {
         if (error instanceof Error && error.name !== 'AbortError') setServiceUnavailable(true);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setCheckingSession(false);
       });
     return () => controller.abort();
   }, []);
@@ -152,14 +148,6 @@ function AuthenticationGate() {
     if (!response.ok) throw new Error('Sign out could not be completed. Please try again.');
     setAuthMode(null);
     setUser(null);
-  }
-
-  if (checkingSession) {
-    return (
-      <Box className="loading-screen" aria-label="Loading your workspace">
-        <CircularProgress size={28} />
-      </Box>
-    );
   }
 
   if (user) {
